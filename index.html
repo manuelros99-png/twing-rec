@@ -19,8 +19,8 @@
 /* Rec: vive en el universo TWING (Satoshi, el punto, color como luz con grano) con gesto y paleta propios.
    El gesto: el punto se estira mientras grabas y cada toma es una capsula tan larga como dura. */
 /* Sigue el modo del celular. La camara y el reproductor van siempre oscuros: estan sobre video. */
-:root{color-scheme:light;--fondo:#FFF7FB;--tinta:#1E0A15;--t2:#FBE6F0;--t3:#F4D2E3;--linea:#E8C3D6;--gris:#75505F;--rosa:#D6308F;--nota:#A3186C;--otra:#B98CA3;--halo:radial-gradient(90% 90% at 80% 100%,#F9B9DC 0%,#FBD9EA 38%,transparent 78%)}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--fondo:#17070F;--tinta:#FFF0F8;--t2:#230D19;--t3:#371828;--linea:#472638;--gris:#C9A3B8;--rosa:#EF50B8;--nota:#F9A5D3;--otra:#7a4a63;--halo:radial-gradient(90% 90% at 80% 100%,#5b1a6a 0%,#35103f 38%,transparent 78%)}}
+:root{color-scheme:light;--fondo:#FFF7FB;--tinta:#1E0A15;--t2:#FBE6F0;--t3:#F4D2E3;--linea:#E8C3D6;--gris:#75505F;--rosa:#D6308F;--nota:#A3186C;--panel:#FFFFFF;--otra:#B98CA3;--halo:radial-gradient(90% 90% at 80% 100%,#F9B9DC 0%,#FBD9EA 38%,transparent 78%)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--fondo:#17070F;--tinta:#FFF0F8;--t2:#230D19;--t3:#371828;--linea:#472638;--gris:#C9A3B8;--rosa:#EF50B8;--nota:#F9A5D3;--otra:#7a4a63;--panel:#1F0B16;--halo:radial-gradient(90% 90% at 80% 100%,#5b1a6a 0%,#35103f 38%,transparent 78%)}}
 #cam,#player{color-scheme:dark;color:#FFF0F8;--fondo:#17070F;--tinta:#FFF0F8;--t2:#230D19;--t3:#371828;--linea:#472638;--gris:#C9A3B8;--rosa:#EF50B8;--nota:#F9A5D3}
 :root{
   --luz-rosa:linear-gradient(100deg,#DB46C6 0%,#EF50B8 22%,#F97FC4 50%,#FFB3C6 78%,#FFD9C7 100%);
@@ -39,11 +39,11 @@ button:active{transform:scale(.96)}
 button:disabled{opacity:.35;cursor:default}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .page{max-width:620px;margin:0 auto;padding:calc(12px + var(--st)) 20px calc(120px + var(--sb))}
-/* Firma: las dos marcas a la misma altura, TWING en un solo color, x con dos puntos de aire a cada lado (brand book). */
+/* Firma: Rec manda; TWING va al lado, mas chico y en un solo color. */
 .marca{display:flex;align-items:baseline;font-weight:700;font-size:22px;line-height:44px;letter-spacing:-.04em;height:44px}
 .marca i{align-self:center;width:1.7em;height:.74em;margin-right:.32em;border-radius:99px;background:var(--capsula)}
-.marca em{font-style:normal;font-weight:400;font-size:17px;letter-spacing:0;margin:0 12px;color:var(--gris)}
-.marca svg{width:65.9px;height:18.3px;overflow:visible;fill:currentColor;stroke:none}
+.marca em{font-style:normal;font-weight:400;font-size:12px;letter-spacing:0;margin:0 4px 0 6px;color:var(--gris)}
+.marca svg{width:43px;height:11.92px;overflow:visible;fill:currentColor;stroke:none}
 /* Instalada en iPhone, la hora y la bateria son siempre blancas: necesitan una franja oscura en el modo claro. */
 @media (prefers-color-scheme:light){body::before{content:'';position:fixed;z-index:1;inset:0 0 auto;height:var(--st);background:#1E0A15}}
 h1{font-weight:700;font-size:39px;line-height:1.05;margin:0 0 8px;letter-spacing:-.045em}
@@ -91,13 +91,19 @@ li{border-top:1px solid var(--linea);padding:12px 0}
 .vacio{padding:32px 0;color:var(--gris);border-top:1px solid var(--linea)}
 
 /* Menu */
-dialog{width:100%;max-width:620px;margin:auto auto 0;border:0;padding:12px 20px calc(20px + var(--sb));border-radius:28px 28px 0 0;background:var(--t2);color:var(--tinta)}
-dialog::backdrop{background:rgba(10,2,7,.66)}
-dialog[open]{animation:sube .4s var(--luz)}@keyframes sube{from{transform:translateY(40%)}}
-dialog button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:56px;font-size:18px;text-align:left}
-dialog button b{font:400 14px var(--mono);color:var(--gris)}
-dialog button[aria-current=true]{font-weight:700}dialog button[aria-current=true] b{color:var(--nota)}
-dialog hr{border:0;border-top:1px solid var(--linea);margin:4px 0}
+dialog{width:min(296px,100vw - 40px);margin:calc(62px + var(--st)) max(20px,50vw - 290px) auto auto;border:1px solid var(--linea);padding:6px;border-radius:24px;background:var(--panel);color:var(--tinta);box-shadow:0 24px 60px -12px rgba(30,10,21,.45);transform-origin:calc(100% - 22px) -12px}
+dialog::backdrop{background:rgba(20,5,13,.32)}
+dialog[open]{animation:abre .28s var(--luz)}dialog[open]::backdrop{animation:vela .2s}
+dialog.sale{opacity:0;transform:scale(.96);transition:opacity .13s,transform .13s}dialog.sale::backdrop{opacity:0;transition:opacity .13s}
+@keyframes abre{from{opacity:0;transform:scale(.86)}}@keyframes vela{from{opacity:0}}
+dialog button{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:0 14px 0 12px;border-radius:18px;font-size:16px;text-align:left}
+dialog button:active{transform:none;background:var(--t2)}
+dialog button svg{color:var(--gris)}dialog button span{flex:1}
+dialog button b{font:400 13px var(--mono);color:var(--gris)}
+dialog button[aria-current=true]{background:var(--t3);font-weight:700}dialog button[aria-current=true] :is(svg,b){color:var(--tinta)}
+dialog hr{border:0;border-top:1px solid var(--linea);margin:6px 12px}
+dialog p{margin:0;padding:8px 14px 10px 12px;font-size:13px;line-height:1.35;display:flex;justify-content:space-between;gap:12px}
+@media (hover:hover){dialog button:not([aria-current=true]):hover{background:var(--t2)}}
 
 /* Un ad */
 #titulo{width:100%;border:0;background:none;padding:0;margin:0 0 4px;font-weight:700;font-size:26px;line-height:1.2;letter-spacing:-.04em;border-radius:6px;text-overflow:ellipsis}
@@ -165,7 +171,7 @@ dialog hr{border:0;border-top:1px solid var(--linea);margin:4px 0}
 <body>
 
 <main id="home" class="page" hidden>
-  <div class="head"><div class="marca" role="img" aria-label="Rec por TWING"><i></i><span>Rec</span><em>×</em><svg viewBox="14 -740 2669 740"><path d="M231 0L231-392L327-392L327-494L231-494L231-648L109-648L109-494L14-494L14-392L109-392L109 0Z M467 0L586 0L654-212C679-293 688-328 693-351C697-326 708-279 728-214L796 0L910 0L1081-494L952-494L886-282C877-251 861-192 853-155C847-188 827-262 821-282L755-494L631-494L563-282C547-233 538-202 529-154C520-200 510-243 499-282L434-494L307-494Z M1171-593C1211-593 1244-626 1244-667C1244-708 1211-740 1171-740C1129-740 1096-708 1096-667C1096-626 1129-593 1171-593ZM1110 0L1232 0L1232-494L1110-494Z M1435 0L1435-266C1435-346 1481-398 1556-398C1619-398 1660-358 1660-275L1660 0L1782 0L1782-304C1782-432 1718-509 1594-509C1527-509 1467-480 1436-430L1426-494L1313-494L1313 0Z M1829-258C1829-115 1921-10 2061-10C2132-10 2193-39 2224-85L2224-3C2224 79 2170 132 2086 132C2011 132 1962 94 1954 30L1832 30C1847 162 1944 243 2086 243C2246 243 2345 140 2345-25L2345-494L2232-494L2225-426C2196-479 2138-510 2064-510C1923-510 1829-402 1829-258ZM1952-261C1952-342 2004-403 2085-403C2170-403 2221-345 2221-261C2221-175 2169-116 2085-116C2005-116 1952-178 1952-261Z"/><circle cx="2558" cy="-125" r="125"/></svg></div><button class="icon lleno" id="menuB" aria-label="Menú" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 16h9"/></svg></button></div>
+  <div class="head"><button class="marca" data-inicio aria-label="Rec por TWING. Ir al inicio"><i></i><span>Rec</span><em>×</em><svg viewBox="14 -740 2669 740"><path d="M231 0L231-392L327-392L327-494L231-494L231-648L109-648L109-494L14-494L14-392L109-392L109 0Z M467 0L586 0L654-212C679-293 688-328 693-351C697-326 708-279 728-214L796 0L910 0L1081-494L952-494L886-282C877-251 861-192 853-155C847-188 827-262 821-282L755-494L631-494L563-282C547-233 538-202 529-154C520-200 510-243 499-282L434-494L307-494Z M1171-593C1211-593 1244-626 1244-667C1244-708 1211-740 1171-740C1129-740 1096-708 1096-667C1096-626 1129-593 1171-593ZM1110 0L1232 0L1232-494L1110-494Z M1435 0L1435-266C1435-346 1481-398 1556-398C1619-398 1660-358 1660-275L1660 0L1782 0L1782-304C1782-432 1718-509 1594-509C1527-509 1467-480 1436-430L1426-494L1313-494L1313 0Z M1829-258C1829-115 1921-10 2061-10C2132-10 2193-39 2224-85L2224-3C2224 79 2170 132 2086 132C2011 132 1962 94 1954 30L1832 30C1847 162 1944 243 2086 243C2246 243 2345 140 2345-25L2345-494L2232-494L2225-426C2196-479 2138-510 2064-510C1923-510 1829-402 1829-258ZM1952-261C1952-342 2004-403 2085-403C2170-403 2221-345 2221-261C2221-175 2169-116 2085-116C2005-116 1952-178 1952-261Z"/><circle cx="2558" cy="-125" r="125"/></svg></button><button class="icon lleno" id="menuB" aria-label="Menú" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 16h9"/></svg></button></div>
   <div class="hero" id="hero"><div class="gran"></div></div>
   <h1 id="hT"></h1>
   <p id="hP"></p>
@@ -175,7 +181,7 @@ dialog hr{border:0;border-top:1px solid var(--linea);margin:4px 0}
 </main>
 
 <main id="nuevo" class="page" hidden>
-  <div class="head"><button class="volver" data-ir="home"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Mis ads</button></div>
+  <div class="head"><button class="volver" data-inicio aria-label="Volver al inicio"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span class="marca"><i></i><span>Rec</span><em>×</em><svg viewBox="14 -740 2669 740"><path d="M231 0L231-392L327-392L327-494L231-494L231-648L109-648L109-494L14-494L14-392L109-392L109 0Z M467 0L586 0L654-212C679-293 688-328 693-351C697-326 708-279 728-214L796 0L910 0L1081-494L952-494L886-282C877-251 861-192 853-155C847-188 827-262 821-282L755-494L631-494L563-282C547-233 538-202 529-154C520-200 510-243 499-282L434-494L307-494Z M1171-593C1211-593 1244-626 1244-667C1244-708 1211-740 1171-740C1129-740 1096-708 1096-667C1096-626 1129-593 1171-593ZM1110 0L1232 0L1232-494L1110-494Z M1435 0L1435-266C1435-346 1481-398 1556-398C1619-398 1660-358 1660-275L1660 0L1782 0L1782-304C1782-432 1718-509 1594-509C1527-509 1467-480 1436-430L1426-494L1313-494L1313 0Z M1829-258C1829-115 1921-10 2061-10C2132-10 2193-39 2224-85L2224-3C2224 79 2170 132 2086 132C2011 132 1962 94 1954 30L1832 30C1847 162 1944 243 2086 243C2246 243 2345 140 2345-25L2345-494L2232-494L2225-426C2196-479 2138-510 2064-510C1923-510 1829-402 1829-258ZM1952-261C1952-342 2004-403 2085-403C2170-403 2221-345 2221-261C2221-175 2169-116 2085-116C2005-116 1952-178 1952-261Z"/><circle cx="2558" cy="-125" r="125"/></svg></span></button></div>
   <h1>Pegá tu guion.</h1>
   <p>Podés dejar los títulos Hook, Body y CTA, los números y las notas: Rec los separa de lo que se dice.</p>
   <textarea id="raw" class="caja" aria-label="Guion" placeholder="Pegá o escribí el guion acá"></textarea>
@@ -183,7 +189,7 @@ dialog hr{border:0;border-top:1px solid var(--linea);margin:4px 0}
 </main>
 
 <main id="ad" class="page" hidden>
-  <div class="head"><button class="volver" data-ir="home"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Mis ads</button><button class="btn small" id="link">Copiar link</button></div>
+  <div class="head"><button class="volver" data-inicio aria-label="Volver al inicio"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span class="marca"><i></i><span>Rec</span><em>×</em><svg viewBox="14 -740 2669 740"><path d="M231 0L231-392L327-392L327-494L231-494L231-648L109-648L109-494L14-494L14-392L109-392L109 0Z M467 0L586 0L654-212C679-293 688-328 693-351C697-326 708-279 728-214L796 0L910 0L1081-494L952-494L886-282C877-251 861-192 853-155C847-188 827-262 821-282L755-494L631-494L563-282C547-233 538-202 529-154C520-200 510-243 499-282L434-494L307-494Z M1171-593C1211-593 1244-626 1244-667C1244-708 1211-740 1171-740C1129-740 1096-708 1096-667C1096-626 1129-593 1171-593ZM1110 0L1232 0L1232-494L1110-494Z M1435 0L1435-266C1435-346 1481-398 1556-398C1619-398 1660-358 1660-275L1660 0L1782 0L1782-304C1782-432 1718-509 1594-509C1527-509 1467-480 1436-430L1426-494L1313-494L1313 0Z M1829-258C1829-115 1921-10 2061-10C2132-10 2193-39 2224-85L2224-3C2224 79 2170 132 2086 132C2011 132 1962 94 1954 30L1832 30C1847 162 1944 243 2086 243C2246 243 2345 140 2345-25L2345-494L2232-494L2225-426C2196-479 2138-510 2064-510C1923-510 1829-402 1829-258ZM1952-261C1952-342 2004-403 2085-403C2170-403 2221-345 2221-261C2221-175 2169-116 2085-116C2005-116 1952-178 1952-261Z"/><circle cx="2558" cy="-125" r="125"/></svg></span></button><button class="btn small" id="link">Copiar link</button></div>
   <input id="titulo" aria-label="Nombre del ad" autocomplete="off" enterkeyhint="done">
   <p id="adInfo"></p>
   <div class="tabs" role="tablist"><button role="tab" data-tab="frases">Frases</button><button role="tab" data-tab="guion">Guion entero</button><button role="tab" data-tab="tomas">Tomas</button></div>
@@ -274,7 +280,8 @@ function show(id, t) {
   scrollTo(0, 0);
   return true;
 }
-document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => show(b.dataset.ir));
+// El logo siempre lleva al inicio: la lista completa, desde arriba.
+document.querySelectorAll('[data-inicio]').forEach(b => b.onclick = () => { st.filtro = 'todos'; abierto = null; $('buscar').value = ''; save(); show('home'); });
 
 /* ---------- Principal ---------- */
 const FILTROS = {
@@ -343,15 +350,29 @@ function acciones(a, c) {
 }
 $('buscar').oninput = drawAds;
 $('nuevoAd').onclick = () => { $('nuevoAd').classList.add('va'); setTimeout(() => { show('nuevo'); $('raw').focus(); }, 220); };
-$('menuB').onclick = () => {
-  $('menu').replaceChildren(...Object.entries(FILTROS).flatMap(([k, [n, f]]) => {
-    const b = el('button', '', n); b.append(el('b', '', st.ads.filter(f).length)); b.setAttribute('aria-current', st.filtro === k);
-    b.onclick = () => { st.filtro = k; abierto = null; save(); $('menu').close(); drawHome(); scrollTo(0, 0); };
-    return k === 'papelera' ? [el('hr'), b] : [b];
-  }));
-  $('menu').showModal();
+const ICONOS = {
+  todos: '<rect x="4" y="4" width="16" height="6" rx="3"/><rect x="4" y="14" width="16" height="6" rx="3"/>',
+  curso: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 010 16z" fill="currentColor"/>',
+  listos: '<circle cx="12" cy="12" r="8"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/>',
+  papelera: '<path d="M5 7h14M10 4h4M7 7l.8 11.2A2 2 0 009.8 20h4.4a2 2 0 002-1.8L17 7"/>'
 };
-$('menu').onclick = e => { if (e.target === $('menu')) $('menu').close(); };
+function cierraMenu() {
+  const m = $('menu'); if (!m.open || m.classList.contains('sale')) return;
+  m.classList.add('sale'); setTimeout(() => { m.close(); m.classList.remove('sale'); }, 130);
+}
+$('menuB').onclick = () => {
+  const peso = [...takes.values()].reduce((n, t) => n + t.blob.size, 0) / 1e6, pie = el('p');
+  pie.append(el('span', '', 'Tomas en este celular'), el('span', '', !peso ? 'Ninguna' : peso >= 1000 ? (peso / 1000).toFixed(1).replace('.', ',') + ' GB' : peso < 1 ? 'Menos de 1 MB' : Math.round(peso) + ' MB'));
+  $('menu').replaceChildren(...Object.entries(FILTROS).flatMap(([k, [n, f]]) => {
+    const b = el('button'); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[k]}</svg>`;
+    b.append(el('span', '', n), el('b', '', st.ads.filter(f).length)); b.setAttribute('aria-current', st.filtro === k);
+    b.onclick = () => { st.filtro = k; abierto = null; save(); cierraMenu(); drawHome(); scrollTo(0, 0); };
+    return k === 'papelera' ? [el('hr'), b] : [b];
+  }), el('hr'), pie);
+  $('menu').showModal(); $('menuB').setAttribute('aria-expanded', true);
+};
+$('menu').onclick = e => { if (e.target === $('menu')) cierraMenu(); };
+$('menu').onclose = () => $('menuB').setAttribute('aria-expanded', false);
 
 /* ---------- Guion ---------- */
 // Corta por renglón y por final de oración; si queda larga, en la coma más cercana al medio.
