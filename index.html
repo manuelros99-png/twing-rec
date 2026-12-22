@@ -310,6 +310,9 @@ dialog p{margin:0;padding:8px 14px 10px 12px;font-size:13px;line-height:1.35;dis
 <div id="toast" role="status" hidden></div>
 
 <script>
+if (!Array.prototype.findLast || !window.HTMLDialogElement) document.body.innerHTML = '<div style="padding:80px 24px;font-size:18px">Rec necesita iOS 15.4 o más nuevo. Actualizá tu iPhone en Ajustes, General, Actualización de software.</div>';
+</script>
+<script>
 const $ = id => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -330,12 +333,13 @@ const touch = () => { cur().ts = Date.now(); save(); };
 const takes = new Map();
 let dbP;
 const db = () => dbP ||= new Promise((ok, no) => {
-  const r = indexedDB.open('escenas', 1);
-  r.onupgradeneeded = () => r.result.createObjectStore('takes', { keyPath: 'id' });
-  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  const r = indexedDB.open('escenas', 2);
+  // "partes": lo que se va grabando de una toma larga, por si el teléfono cierra la app en el medio.
+  r.onupgradeneeded = () => { const h = r.result.objectStoreNames; if (!h.contains('takes')) r.result.createObjectStore('takes', { keyPath: 'id' }); if (!h.contains('partes')) r.result.createObjectStore('partes', { autoIncrement: true }); };
+  r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); dbP = null; }; ok(r.result); }; r.onerror = () => no(r.error);
 });
-const store = async (mode, fn) => {
-  const tx = (await db()).transaction('takes', mode), q = fn(tx.objectStore('takes'));
+const store = async (mode, fn, donde = 'takes') => {
+  const tx = (await db()).transaction(donde, mode), q = fn(tx.objectStore(donde));
   return new Promise((ok, no) => { tx.oncomplete = () => ok(q.result); tx.onerror = tx.onabort = () => no(tx.error); });
 };
 const takesOf = s => [...takes.values()].filter(t => t.scene === s.id).sort((a, b) => a.ts - b.ts);
@@ -1051,7 +1055,7 @@ const NIVEL = -18, dB = x => 20 * Math.log10(Math.max(x, 1e-6));
 function abreVoz(s) {
   cierraVoz(); const C = window.AudioContext; if (!C || !s.getAudioTracks().length) return;
   try {
-    const x = new C(), src = x.createMediaStreamSource(s), mide = x.createAnalyser(), sube = x.createGain(), tope = x.createDynamicsCompressor(), sale = x.createMediaStreamDestination();
+    const x = new C({ latencyHint: 'balanced' }), src = x.createMediaStreamSource(s), mide = x.createAnalyser(), sube = x.createGain(), tope = x.createDynamicsCompressor(), sale = x.createMediaStreamDestination();
     mide.fftSize = 4096; sube.gain.value = 10 ** ((st.gan ?? 12) / 20);
     tope.threshold.value = -8; tope.knee.value = 4; tope.ratio.value = 20; tope.attack.value = .002; tope.release.value = .12;
     // El compresor del navegador suma volumen por su cuenta; se descuenta para que nunca pase de 0 dB.
@@ -1076,16 +1080,104 @@ function cierraVoz() { if (!voz) return; clearInterval(voz.reloj); voz.x.close?.
 const paraGrabar = () => voz?.x.state === 'running' ? new MediaStream([...stream.getVideoTracks(), voz.pista]) : stream;
 const sesion = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch {} };
 
+/* ---------- MP4 ----------
+   El navegador graba el video en fragmentos y sin duración; varios editores lo leen mal. Se rearma como un MP4 común, con el índice al principio.
+   No recomprime: la imagen y el sonido se copian tal cual, sin cargar el video en memoria. */
+async function ordena(blob) {
+  const lee = async (p, n) => new DataView(await blob.slice(p, p + n).arrayBuffer());
+  const tipo = (d, p) => String.fromCharCode(d.getUint8(p), d.getUint8(p + 1), d.getUint8(p + 2), d.getUint8(p + 3)), u64 = (d, p) => d.getUint32(p) * 2 ** 32 + d.getUint32(p + 4);
+  const hijas = (d, p, e) => { const R = []; while (p + 8 <= e) { const n = d.getUint32(p); if (n < 8 || p + n > e) throw Error('mp4'); R.push({ t: tipo(d, p + 4), p, n }); p += n; } return R; };
+  const busca = (d, c, ...ruta) => { for (const t of ruta) { c = hijas(d, c.p + 8, c.p + c.n).find(x => x.t === t); if (!c) return; } return c; };
+  const crudo = (d, c) => new Uint8Array(d.buffer.slice(c.p, c.p + c.n));
+  const junta = l => { const r = new Uint8Array(l.reduce((n, x) => n + x.length, 0)); let p = 0; for (const x of l) { r.set(x, p); p += x.length; } return r; };
+  const n32 = (...l) => { const r = new Uint8Array(l.length * 4), d = new DataView(r.buffer); l.forEach((x, i) => d.setUint32(i * 4, x)); return r; };
+  const caja = (t, ...l) => { const b = junta(l); return junta([n32(b.length + 8), Uint8Array.from(t, c => c.charCodeAt(0)), b]); };
+  let moov, T, frags = 0;
+  for (let p = 0; p + 8 <= blob.size;) {
+    const h = await lee(p, 16); let n = h.getUint32(0); const t = tipo(h, 4); if (n === 1) n = u64(h, 8); if (!n) n = blob.size - p; if (n < 8) throw Error('mp4');
+    if (p + n > blob.size) { if (t === 'mdat') break; throw Error('mp4'); }
+    if (t === 'moov') {
+      moov = await lee(p, n); const c = { p: 0, n }, ex = busca(moov, c, 'mvex'); if (!ex) return blob;
+      T = new Map(hijas(moov, 8, n).filter(x => x.t === 'trak').map(trak => {
+        const k = busca(moov, trak, 'tkhd'), m = busca(moov, trak, 'mdia', 'mdhd'), v = moov.getUint8(k.p + 8), id = moov.getUint32(k.p + (v ? 28 : 20));
+        return [id, { id, trak, k, m, esc: moov.getUint32(m.p + (moov.getUint8(m.p + 8) ? 28 : 20)), tam: [], dur: [], cto: [], sync: [], trozos: [], fin: 0, ini: null, base: [0, 0, 0] }];
+      }));
+      for (const x of hijas(moov, ex.p + 8, ex.p + ex.n)) if (x.t === 'trex') { const k = T.get(moov.getUint32(x.p + 12)); if (k) k.base = [moov.getUint32(x.p + 20), moov.getUint32(x.p + 24), moov.getUint32(x.p + 28)]; }
+    } else if (t === 'moof') {
+      if (!T) throw Error('mp4'); frags++; const d = await lee(p, n);
+      for (const f of hijas(d, 8, n)) if (f.t === 'traf') {
+        const L = hijas(d, f.p + 8, f.p + f.n), hd = L.find(x => x.t === 'tfhd'), fl = d.getUint32(hd.p + 8) & 0xffffff, k = T.get(d.getUint32(hd.p + 12)); if (!k) throw Error('mp4');
+        let q = hd.p + 16, base = p, [bd, bt, bf] = k.base;
+        if (fl & 1) { base = u64(d, q); q += 8; } if (fl & 2) q += 4; if (fl & 8) { bd = d.getUint32(q); q += 4; } if (fl & 16) { bt = d.getUint32(q); q += 4; } if (fl & 32) bf = d.getUint32(q);
+        const td = L.find(x => x.t === 'tfdt');
+        if (td) { const b = d.getUint8(td.p + 8) ? u64(d, td.p + 12) : d.getUint32(td.p + 12); if (k.ini == null) k.ini = k.fin = b; const falta = b - k.fin; if (falta && k.dur.length) { if (k.dur.at(-1) + falta < 0) throw Error('mp4'); k.dur[k.dur.length - 1] += falta; } k.fin = b; }
+        k.ini ??= 0; let sigue = null;
+        for (const r of L) if (r.t === 'trun') {
+          const rf = d.getUint32(r.p + 8) & 0xffffff, cant = d.getUint32(r.p + 12), v = d.getUint8(r.p + 8); let z = r.p + 16, pos = sigue, pf = null;
+          if (rf & 1) { pos = base + d.getInt32(z); z += 4; } if (pos == null) throw Error('mp4'); if (rf & 4) { pf = d.getUint32(z); z += 4; }
+          const tr = { pos, n: 0, cant }; if (cant) k.trozos.push(tr);
+          for (let i = 0; i < cant; i++) {
+            let du = bd, s = bt, g = i || pf == null ? bf : pf, c = 0;
+            if (rf & 256) { du = d.getUint32(z); z += 4; } if (rf & 512) { s = d.getUint32(z); z += 4; } if (rf & 1024) { g = d.getUint32(z); z += 4; } if (rf & 2048) { c = v ? d.getInt32(z) : d.getUint32(z); z += 4; }
+            k.tam.push(s); k.dur.push(du); k.cto.push(c); if (!(g & 0x10000)) k.sync.push(k.tam.length); k.fin += du; tr.n += s;
+          }
+          sigue = pos + tr.n; if (sigue > blob.size) throw Error('mp4');
+        }
+      }
+    }
+    p += n;
+  }
+  const K = T && [...T.values()].filter(k => k.tam.length); if (!frags || !K?.length) return blob;
+  const TS = moov.getUint32(8 + (hijas(moov, 8, moov.byteLength)[0].p - 8) + (moov.getUint8(16) ? 28 : 20)), cero = Math.min(...K.map(k => { k.min = Math.max(0, Math.min(...k.cto.slice(0, 32))); return k.va = (k.ini + k.min) / k.esc; }));
+  const pares = l => { const R = []; for (const x of l) R.length && R.at(-1)[1] === x ? R.at(-1)[0]++ : R.push([1, x]); return n32(0, R.length, ...R.flat()); };
+  const con = (c, off, x) => { const r = crudo(moov, c); new DataView(r.buffer).setUint32(off, x); return r; };
+  // Los trozos van en el archivo nuevo en el mismo orden en que se grabaron: imagen y sonido intercalados.
+  const orden = K.flatMap(k => k.trozos.map(z => ({ k, z }))).sort((a, b) => a.z.pos - b.z.pos); let suma = 0; for (const o of orden) { o.z.va = suma; suma += o.z.n; }
+  const grande = suma > 4e9, seg = k => (k.fin - k.ini - k.min) / k.esc;
+  const arma = ini => {
+    const L = hijas(moov, 8, moov.byteLength), mv = L.find(x => x.t === 'mvhd'); if (moov.getUint8(mv.p + 8)) throw Error('mp4');
+    const total = Math.round(Math.max(...K.map(k => k.va - cero + seg(k))) * TS);
+    return caja('moov', con(mv, 24, total), ...K.map(k => {
+      const hueco = Math.round((k.va - cero) * TS), largo = Math.round(seg(k) * TS), mdia = busca(moov, k.trak, 'mdia'), minf = busca(moov, mdia, 'minf'), stbl = busca(moov, minf, 'stbl');
+      if (moov.getUint8(k.k.p + 8) || moov.getUint8(k.m.p + 8)) throw Error('mp4');
+      const min = k.min, tabla = [crudo(moov, busca(moov, stbl, 'stsd')), caja('stts', pares(k.dur))];
+      if (k.cto.some(Boolean)) { const c = caja('ctts', pares(k.cto)); if (k.cto.some(x => x < 0)) c[8] = 1; tabla.push(c); }
+      if (k.sync.length < k.tam.length) tabla.push(caja('stss', n32(0, k.sync.length, ...k.sync)));
+      const sc = []; k.trozos.forEach((z, i) => { if (!sc.length || sc.at(-1)[1] !== z.cant) sc.push([i + 1, z.cant, 1]); });
+      tabla.push(caja('stsc', n32(0, sc.length, ...sc.flat())), caja('stsz', n32(0, 0, k.tam.length, ...k.tam)), grande ? caja('co64', n32(0, k.trozos.length, ...k.trozos.flatMap(z => [Math.floor((ini + z.va) / 2 ** 32), (ini + z.va) >>> 0]))) : caja('stco', n32(0, k.trozos.length, ...k.trozos.map(z => ini + z.va))));
+      const edts = hueco || min > 0 ? [caja('edts', caja('elst', n32(0, hueco ? 2 : 1, ...(hueco ? [hueco, 0xffffffff, 0x10000] : []), largo, min, 0x10000)))] : [];
+      return caja('trak', con(k.k, 28, hueco + largo), ...edts, caja('mdia', ...hijas(moov, mdia.p + 8, mdia.p + mdia.n).map(x => x.t === 'mdhd' ? con(x, 24, k.fin - k.ini) : x.t === 'minf' ? caja('minf', ...hijas(moov, minf.p + 8, minf.p + minf.n).map(y => y.t === 'stbl' ? caja('stbl', ...tabla) : crudo(moov, y))) : crudo(moov, x))));
+    }));
+  };
+  const ftyp = caja('ftyp', Uint8Array.from('mp42', c => c.charCodeAt(0)), n32(0), Uint8Array.from('isommp42', c => c.charCodeAt(0))), cab = 16, ini = ftyp.length + arma(0).length + cab;
+  const md = n32(1, 0x6d646174, Math.floor((suma + cab) / 2 ** 32), (suma + cab) >>> 0);
+  const r = new Blob([ftyp, arma(ini), md, ...orden.map(({ z }) => blob.slice(z.pos, z.pos + z.n))], { type: blob.type });
+  if (r.size !== ini + suma) throw Error('mp4');
+  return r;
+}
+const prolijo = b => b.type.includes('mp4') ? ordena(b).catch(() => b) : b;
+
 /* Revisa que la imagen llegue hasta el final: Safari a veces deja de guardarla y el audio sigue. */
-function imagenHasta(blob, dur) {
+function imagenHasta(blob, dur, c = {}) {
   return new Promise(ok => {
     const v = document.createElement('video'), u = URL.createObjectURL(blob); let fin = false;
     const sale = x => { if (fin) return; fin = true; clearTimeout(t); v.removeAttribute('src'); v.load(); URL.revokeObjectURL(u); ok(x); }, t = setTimeout(() => sale(null), 8000);
+    c.corta = () => sale(undefined);
     if (!v.requestVideoFrameCallback) return sale(null);
     v.muted = true; v.playsInline = true; v.preload = 'auto'; v.onerror = () => sale(null);
     v.onloadeddata = () => { v.onloadeddata = null; const meta = Math.max(0, dur - 1); v.onseeked = () => { v.requestVideoFrameCallback((_, m) => sale(m.mediaTime)); v.play().catch(() => {}); }; v.currentTime = meta; };
     v.src = u; v.load();
   });
+}
+
+// Se hace con la cámara quieta: revisar y grabar a la vez puede trabar un iPhone más viejo.
+let rev = null; const porRevisar = [];
+async function revisa() {
+  if (rev || recording() || busy || !porRevisar.length) return;
+  const { t, name } = porRevisar[0], c = rev = {}, h = takes.has(t.id) ? await imagenHasta(t.blob, t.dur, c) : null;
+  rev = null; if (h === undefined) return; porRevisar.shift();
+  if (h != null && h < t.dur - 3 && !recording()) return pregunta('La imagen se cortó', [`En ${name ? `“${name}”` : 'la última toma'}, de ${dura(t.dur)}, la imagen llega hasta ${dura(h)}. El audio está completo.`, 'Conviene repetirla. Si vuelve a pasar, probá con 1080p a 30 FPS.'], [['Entendido']]);
+  revisa();
 }
 
 /* ---------- Cámara ---------- */
@@ -1102,18 +1194,32 @@ async function openCam() {
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true }
     });
     // Primero exige la calidad elegida; si la cámara no puede, acepta la más cercana.
-    let s; try { s = await pide(true); } catch (e) { if (e.name !== 'OverconstrainedError') throw e; s = await pide(false); }
+    let s; try { s = await pide(true); } catch (e) {
+      if (!['OverconstrainedError', 'NotReadableError', 'AbortError'].includes(e.name)) throw e;
+      if (e.name !== 'OverconstrainedError') await espera(700); // La cámara tarda en soltarse al cambiar de una a otra.
+      if (run !== camRun) return; s = await pide(false);
+    }
     if (run !== camRun) return s.getTracks().forEach(t => t.stop());
     stream = s; abreVoz(s); $('view').srcObject = s; $('view').play().catch(() => {});
-    s.getVideoTracks()[0].onended = () => { if (stream === s) { stopRec(); camError('Se cortó la cámara.'); } };
+    const vt = s.getVideoTracks()[0];
+    // Una llamada o Siri le sacan la cámara a la app: se corta ahí para no seguir grabando una imagen quieta.
+    vt.onmute = () => setTimeout(() => { if (stream === s && vt.muted && recording()) { stopRec(); toast('Otra app usó la cámara y se cortó la toma'); } }, 700);
+    vt.onended = () => { if (stream === s) { stopRec(); camError('Se cortó la cámara.'); } };
     drawCam();
-    try { wake = await navigator.wakeLock?.request('screen'); } catch {}
+    despierta(); lugar();
   } catch (e) {
     if (run !== camRun) return;
     camError(e.name === 'NotAllowedError' ? 'Falta el permiso de cámara y micrófono. Activalo en los ajustes del navegador para este sitio.'
       : e.name === 'NotFoundError' ? 'No encontramos una cámara y un micrófono en este dispositivo.'
       : 'No se pudo abrir la cámara. Fijate que no la esté usando otra app.');
   }
+}
+const espera = ms => new Promise(r => setTimeout(r, ms));
+// Que la pantalla no se apague. Se pierde al salir de la app, así que se vuelve a pedir.
+async function despierta() { try { if (!wake || wake.released) wake = await navigator.wakeLock?.request('screen'); } catch {} }
+let avisoLugar;
+async function lugar() {
+  try { const e = await navigator.storage.estimate(), q = e.quota - e.usage; if (q < 1.5e9 && !avisoLugar) { avisoLugar = 1; toast('Queda poco lugar en el celular. Guardá los clips y borrá las tomas viejas'); } } catch {}
 }
 function camError(m) { $('msgT').textContent = m; $('msg').hidden = false; drawCam(); }
 function stopStream() { cierraVoz(); stream?.getTracks().forEach(t => { t.onended = null; t.stop(); }); stream = null; }
@@ -1205,8 +1311,8 @@ function drawCam() {
   drawTele();
 }
 const MIMES = ['video/mp4;codecs=avc1.640034,mp4a.40.2', 'video/mp4;codecs=avc1.640033,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
-// Un video largo va un poco más comprimido, para que se pueda guardar y mandar sin problemas.
-const megas = (lado, larga) => (lado >= 2160 ? 45 : 18) * (larga ? 2 / 3 : 1);
+// En 4K, un video largo va un poco más comprimido, para que se pueda guardar y mandar sin problemas.
+const megas = (lado, larga) => lado >= 2160 ? 45 * (larga ? 2 / 3 : 1) : 18;
 let marcas = [], toque = 0;
 function startRec() {
   const mime = MIMES.find(m => MediaRecorder.isTypeSupported(m)) || '', A = cur(), scene = unidad(A), tramo = tramoDe(A, scene), larga = !!tramo, chunks = [], atras = !st.front, hor = acostado(), poseIni = laPose(); let sigue = false; giro = false; horRec = $('view').videoWidth ? hor : null;
@@ -1217,23 +1323,29 @@ function startRec() {
     // De a un segundo: si se pide todo al final, Safari congela la imagen a los 13-16 segundos (WebKit 315091).
     mr.start(1000); }
   catch { mr = null; return toast('No se pudo empezar a grabar'); }
-  const me = mr;
-  me.ondataavailable = e => e.data.size && chunks.push(e.data);
+  const me = mr; rev?.corta?.();
+  const parte = (fn) => larga && store('readwrite', fn, 'partes').catch(() => {});
+  if (larga) { save(); parte(o => { o.clear(); return o.add({ ad: A.id, scene: scene.id, text: textoDe(A, scene), type: (me.mimeType || mime || 'video/mp4').split(';')[0], hor }); }); }
+  me.ondataavailable = e => { if (!e.data.size) return; chunks.push(e.data); const p = { blob: e.data, t: (performance.now() - t0) / 1000, marcas: [...marcas] }; parte(o => o.add(p)); };
   me.onerror = () => { if (!giro) toast('Hubo un error al grabar'); };
   me.onstop = async () => {
     clearInterval(tick);
     // Algunos navegadores cortan solos al girar, antes de que llegue el aviso.
     if (!giro && (laPose() !== poseIni || (horRec != null && horRec !== acostado()))) cortaPorGiro();
     const dur = (performance.now() - t0) / 1000, type = (me.mimeType || mime || 'video/mp4').split(';')[0];
-    const blob = new Blob(chunks, { type });
+    const blob = await prolijo(new Blob(chunks, { type }));
     if (blob.size && dur >= .4 && grabables(A).includes(scene)) {
       const t = { id: uid(), scene: scene.id, text: textoDe(A, scene), blob, dur, hor, ...(larga && { marcas }), ts: Date.now() };
       takes.set(t.id, t); scene.pick = t.id; if (A.hecho === false) delete A.hecho; if (atras) st.dictados++; A.ts = Date.now(); save(); sigue = atras ? st.autoT : st.autoF;
-      try { await store('readwrite', o => o.put(t)); }
-      catch { toast('Sin espacio para guardar: descargá las tomas antes de cerrar'); }
-    } else toast('Toma muy corta, no se guardó');
+      try {
+        await store('readwrite', o => o.put(t)); parte(o => o.clear());
+        // La copia guardada reemplaza a la que está en memoria: una tanda larga no llena el teléfono.
+        const g = await store('readonly', o => o.get(t.id)); if (g?.blob?.size === blob.size) { t.blob = g.blob; chunks.length = 0; }
+        if (dur > 10) porRevisar.push({ t, name: tramo?.name });
+      } catch { toast('Sin espacio para guardar: descargá las tomas antes de cerrar'); }
+    } else { parte(o => o.clear()); toast('Toma muy corta, no se guardó'); }
     busy = false; fr = 0; save();
-    if (dur > 10 && blob.size) imagenHasta(blob, dur).then(h => { if (h != null && h < dur - 3 && !recording()) pregunta('La imagen se cortó', [`En esta toma de ${dura(dur)} la imagen llega hasta ${dura(h)}. El audio está completo.`, 'Conviene repetirla. Si vuelve a pasar, probá con 1080p a 30 FPS.'], [['Entendido']]); });
+    setTimeout(revisa, 1200);
     if ($('cam').hidden) return;
     if (sigue && !giro && !document.hidden) avanza(); else drawCam();
   };
@@ -1267,7 +1379,13 @@ function pasaFrase(d) {
 let arrastro = false;
 $('cam').addEventListener('click', e => { if (recording() && cur().modo && !arrastro && !e.target.closest('button,#cbot')) pasaFrase(1); });
 const move = d => { if (recording() && cur().modo) return pasaFrase(d); if (recording() || busy) return; const o = vecina(d); if (o || d > 0) pasa(o); };
-$('rec').onclick = () => recording() ? stopRec() : startRec();
+$('rec').onclick = async () => {
+  if (recording()) return stopRec(); if (busy || !stream) return;
+  despierta();
+  // Si iOS dejó dormido el nivelador de voz, se lo despierta antes de empezar.
+  if (voz && voz.x.state !== 'running') { busy = true; await Promise.race([voz.x.resume().catch(() => {}), espera(400)]); busy = false; if (!stream || $('cam').hidden) return; }
+  startRec();
+};
 $('prev').onclick = () => move(-1); $('next').onclick = () => move(1);
 $('back').onclick = () => busy || recording() || (cola ? show('tanda') : show('ad', 'frases')); $('toClips').onclick = () => busy || recording() || show('ad', 'tomas');
 $('retry').onclick = openCam;
@@ -1311,7 +1429,7 @@ $('view').addEventListener('resize', () => {
 });
 document.addEventListener('visibilitychange', () => {
   if ($('cam').hidden) return;
-  if (document.hidden) stopRec(); else if (!stream || stream.getVideoTracks()[0].readyState === 'ended') openCam();
+  if (document.hidden) stopRec(); else if (!stream || stream.getVideoTracks()[0].readyState === 'ended') openCam(); else despierta();
 });
 addEventListener('keydown', e => {
   if ($('cam').hidden || e.repeat || $('menu').open) return;
@@ -1382,7 +1500,7 @@ async function guarda(L, listo, tanda) {
   try {
     if (MODO === 'fotos') {
       // Muchos videos pesados de una vez pueden colgar el menú: van por partes.
-      let n = 0, peso = 0; while (n < P.length && n < 25 && (!n || peso + P[n].t.blob.size < 7e8)) peso += P[n++].t.blob.size;
+      let n = 0, peso = 0; while (n < P.length && n < 25 && (!n || peso + P[n].t.blob.size < 5e8)) peso += P[n++].t.blob.size;
       P = P.slice(0, n); await navigator.share({ files: P.map(o => new File([o.t.blob], name(o), { type: o.t.blob.type })) });
     } else if (MODO === 'celular') for (const o of P) { baja(o.t.blob, name(o)); await new Promise(r => setTimeout(r, 500)); }
     else { await zipea(L, tanda); P = L; }
@@ -1403,15 +1521,16 @@ const CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8;
 async function makeZip(files) {
   const parts = [], dir = []; let off = 0;
   for (const { name, blob } of files) {
-    const d = new Uint8Array(await blob.arrayBuffer()), nm = new TextEncoder().encode(name);
-    let c = -1; for (let i = 0; i < d.length; i++) c = CRC[(c ^ d[i]) & 255] ^ (c >>> 8);
+    const nm = new TextEncoder().encode(name), n = blob.size; let c = -1;
+    // De a 4 MB: leer un video entero de una vez puede cerrar la app en un teléfono con poca memoria.
+    for (let p = 0; p < n; p += 4e6) { const d = new Uint8Array(await blob.slice(p, p + 4e6).arrayBuffer()); for (let i = 0; i < d.length; i++) c = CRC[(c ^ d[i]) & 255] ^ (c >>> 8); }
     const f = new DataView(new ArrayBuffer(26));
     f.setUint16(0, 20, true); f.setUint16(2, 0x800, true); f.setUint16(8, 0x5C21, true);
-    f.setUint32(10, ~c >>> 0, true); f.setUint32(14, d.length, true); f.setUint32(18, d.length, true); f.setUint16(22, nm.length, true);
+    f.setUint32(10, ~c >>> 0, true); f.setUint32(14, n, true); f.setUint32(18, n, true); f.setUint16(22, nm.length, true);
     parts.push(new Uint8Array([80, 75, 3, 4]), f.buffer, nm, blob);
     const e = new DataView(new ArrayBuffer(14)); e.setUint32(10, off, true);
     dir.push(new Uint8Array([80, 75, 1, 2, 20, 0]), f.buffer, e.buffer, nm);
-    off += 30 + nm.length + d.length;
+    off += 30 + nm.length + n;
   }
   const db = new Blob(dir), z = new DataView(new ArrayBuffer(22));
   z.setUint32(0, 0x06054B50, true); z.setUint16(8, files.length, true); z.setUint16(10, files.length, true);
@@ -1432,17 +1551,32 @@ $('zip').onclick = async () => {
   $('zip').textContent = 'Descargar ZIP'; $('zip').disabled = false;
 };
 navigator.serviceWorker?.register('sw.js').catch(() => {});
+// Una toma larga que quedó sin cerrar (se apagó el teléfono, iOS cerró la app) se rearma con lo que se llegó a guardar.
+async function recupera() {
+  const [m, ...P] = await store('readonly', o => o.getAll(), 'partes'); if (!m) return;
+  const a = st.ads.find(x => x.id === m.ad), s = a && grabables(a).find(x => x.id === m.scene), u = P.at(-1); let si = false;
+  if (s && u?.t >= 1) {
+    const t = { id: uid(), scene: s.id, text: m.text, blob: await prolijo(new Blob(P.map(p => p.blob), { type: m.type })), dur: u.t, hor: m.hor, marcas: u.marcas, ts: Date.now() };
+    await store('readwrite', o => o.put(t)); takes.set(t.id, t); if (!takes.has(s.pick)) s.pick = t.id; save(); si = a;
+  }
+  await store('readwrite', o => o.clear(), 'partes'); return si;
+}
 (async () => {
-  try {
-    // Si el almacenamiento del navegador no responde, la app abre igual.
-    const lento = new Promise((_, no) => setTimeout(() => no(new Error('lento')), 3000));
-    for (const t of await Promise.race([store('readonly', o => o.getAll()), lento])) takes.set(t.id, t);
+  let tarde = false, r;
+  const carga = (async () => {
+    for (const t of await store('readonly', o => o.getAll())) takes.set(t.id, t);
     navigator.storage?.persist?.();
+    const x = await recupera().catch(() => {});
     for (const a of st.ads.filter(a => a.del && Date.now() - a.del > 30 * DIA)) await dropAd(a);
-    st.tandas = st.tandas.filter(t => st.ads.some(a => a.tanda === t.id)); save();
-  } catch { toast('Este navegador no guarda las tomas: descargalas antes de cerrar'); }
+    st.tandas = st.tandas.filter(t => st.ads.some(a => a.tanda === t.id)); save(); return x;
+  })();
+  const sin = () => toast('Este navegador no guarda las tomas: descargalas antes de cerrar');
+  // Si el almacenamiento tarda, la app abre igual y las tomas aparecen cuando llegan.
+  try { r = await Promise.race([carga, espera(3000).then(() => { tarde = true; })]); } catch { sin(); }
+  if (tarde) carga.then(() => { if (!$('home').hidden || !$('tanda').hidden) redibuja(); }, sin);
   readLink() ? show('ad', 'frases') : show(st.guia ? 'home' : 'guia');
   if (ios && !installed && !$('home').hidden) toast('Para instalarla: Compartir → Agregar a inicio');
+  if (r) toast(`Recuperamos la toma que quedó sin cerrar en “${r.title}”`);
   document.fonts?.ready.then(() => { if (!$('cam').hidden) drawCam(); else document.querySelectorAll('#tFrases textarea').forEach(grow); });
 })();
 addEventListener('hashchange', () => { if (!recording() && readLink()) show('ad', 'frases'); });
