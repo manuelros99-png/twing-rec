@@ -31,6 +31,7 @@
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{margin:0;min-height:100%;background:var(--fondo);color:var(--tinta);font:400 16px/1.45 Satoshi,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
 button,textarea,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation;transition:transform .3s var(--luz),opacity .3s}
@@ -107,6 +108,20 @@ li{border-top:1px solid var(--linea);padding:12px 0}
 #tBorrar{margin-top:20px;color:var(--gris);background:none;padding:0}
 .notaC{display:flex;align-items:flex-start}.notaC textarea{flex:1;min-width:0}.notaC .icon{height:36px;margin-top:-1px}.notaC .icon svg{width:16px;height:16px}
 
+/* Guia */
+#gPasos{display:flex;gap:6px;margin:0 0 20px -5px}#gT{text-wrap:balance}#gCuerpo{margin-top:16px}#gPasos button{height:44px;padding:0 5px;display:grid;place-items:center}
+#gPasos i{width:10px;height:10px;border-radius:99px;border:1.5px solid var(--tinta);transition:width .45s var(--luz)}#gPasos [aria-current] i{width:44px;border:0;background:var(--capsula)}
+#guia h1:focus{outline:0}#guia h2{font-weight:700;font-size:20px;letter-spacing:-.03em;margin:32px 0 8px}
+#gCuerpo li{display:flex;gap:14px;align-items:flex-start;padding:14px 0}#gCuerpo li>div{flex:1;min-width:0;color:var(--gris)}#gCuerpo li strong{display:block;font-weight:500;color:var(--tinta);font-size:17px;line-height:1.3}
+.gi{width:44px;height:44px;flex:none;border-radius:50%;background:var(--t3);display:grid;place-items:center;font:500 13px/1.15 var(--mono);text-align:center}
+.gi svg{width:22px;height:22px}
+#demo{border-radius:28px;background:var(--t2);color:var(--tinta);padding:20px 20px 24px;margin:0 0 20px;text-align:center;overflow:hidden}
+#demo b{display:block;font-weight:500;font-size:24px;line-height:1.2;letter-spacing:-.025em;margin:16px 0 28px;text-wrap:balance}
+#demo .tira{justify-content:center;margin:0}#demo .tira i.si{max-width:34px}
+#demo .recbtn{display:grid;align-items:center;margin:auto;width:190px;height:60px;animation:toma 5s cubic-bezier(.2,.7,.3,1) infinite}
+@keyframes toma{0%,8%{width:60px}78%,90%{width:240px}100%{width:60px}}
+#gIcono{display:flex;align-items:center;gap:14px;margin:0 0 12px}#gIcono img{width:68px;height:68px;border-radius:16px}
+
 /* Menu */
 dialog{width:min(296px,100vw - 40px);margin:calc(62px + var(--st)) max(20px,50vw - 290px) auto auto;border:1px solid var(--linea);padding:6px;border-radius:24px;background:var(--panel);color:var(--tinta);box-shadow:0 24px 60px -12px rgba(30,10,21,.45);transform-origin:calc(100% - 22px) -12px}
 dialog.abajo{margin:auto auto calc(172px + var(--sb));transform-origin:50% 100%}dialog button:disabled{opacity:.45}dialog.abajo button{padding-top:9px;padding-bottom:9px;min-height:60px}dialog small{display:block;font-size:13px;font-weight:400;color:var(--gris)}
@@ -119,6 +134,8 @@ dialog button:active{transform:none;background:var(--t2)}
 dialog button svg{color:var(--gris)}dialog button span{flex:1}
 dialog button b{font:400 13px var(--mono);color:var(--gris)}
 dialog button[aria-current=true]{background:var(--t3);font-weight:700}dialog button[aria-current=true] :is(svg,b){color:var(--tinta)}
+dialog{max-height:calc(100dvh - 74px);overflow:auto}
+@media (max-height:500px){dialog.abajo{margin:auto;max-height:calc(100dvh - 20px)}dialog.abajo button{min-height:50px;padding-top:4px;padding-bottom:4px}}
 dialog hr{border:0;border-top:1px solid var(--linea);margin:6px 12px}
 dialog p{margin:0;padding:8px 14px 10px 12px;font-size:13px;line-height:1.35;display:flex;justify-content:space-between;gap:12px}
 @media (hover:hover){dialog button:not([aria-current=true]):hover{background:var(--t2)}}
@@ -136,6 +153,7 @@ dialog p{margin:0;padding:8px 14px 10px 12px;font-size:13px;line-height:1.35;dis
 .take button+button{border-left:1px solid var(--linea);color:var(--gris)}
 .take i{height:14px;border-radius:99px;background:var(--otra)}
 .take.on{border-color:var(--rosa)}.take.on button:first-child{font-weight:500}
+.take svg{width:18px;height:18px;margin:0 -2px}
 .take b{font:400 13px var(--mono);color:var(--gris)}
 
 .parte{border:0;padding:28px 0 12px}
@@ -177,13 +195,26 @@ dialog p{margin:0;padding:8px 14px 10px 12px;font-size:13px;line-height:1.35;dis
 .recording .tools,.recording .trans .icon,.recording #ctop .icon{opacity:0;pointer-events:none}
 #rec{position:relative;z-index:1;font:700 24px Satoshi,sans-serif;font-variant-numeric:tabular-nums;color:var(--fondo);padding:0 25px;text-align:right;transition:width .3s linear,transform .3s var(--luz),box-shadow .6s}
 .recording #rec{box-shadow:0 0 44px 4px #ef50b899}
+/* Horizontal: el lente queda a un costado, asi que el texto va pegado a ese lado y los controles al otro. */
+#cam{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
+.h #view{object-fit:contain}
+.h #ctop{right:auto;padding-top:4px;border-radius:0 0 20px 0}.h.der #ctop{left:auto;right:0;border-radius:0 0 0 20px}
+.h #cbot{inset:0 0 0 auto;flex-direction:row;gap:10px;padding:10px calc(12px + env(safe-area-inset-right,0px)) calc(10px + var(--sb)) 12px}
+.h.der #cbot{inset:0 auto 0 0;flex-direction:row-reverse;padding-right:12px;padding-left:calc(12px + env(safe-area-inset-left,0px))}
+.h .tools{flex-direction:column;padding:6px 0;border-radius:28px}.h .tools button{min-width:52px;height:clamp(36px,calc((100dvh - 34px - var(--sb))/6),46px)}
+.h .trans{width:76px;height:100%}.h .trans .icon{left:10px;right:auto}.h #prev{top:0}.h #next{top:auto;bottom:0}.h .trans .icon svg{transform:rotate(90deg)}
+.h #rec{padding:0;text-align:center;transition:height .3s linear,transform .3s var(--luz),box-shadow .6s}
+.h #tele{right:auto;padding:14px 22px;display:flex;flex-direction:column;justify-content:center;transition:left .45s var(--luz)}.h #tele.mueve{transition:none}
+.h #tele.pegado{right:auto;border-radius:0 24px 24px 0}.h.der #tele.pegado{border-radius:24px 0 0 24px}
+.h #grip{position:absolute;margin:0;width:5px;height:40px;top:calc(50% - 20px);right:8px}.h.der #grip{right:auto;left:8px}
+.h #where small{max-width:100%}
 #msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:var(--fondo)}
 #msg p{color:var(--tinta);margin-bottom:16px}
 
 #player{position:fixed;inset:0;background:var(--fondo);z-index:5}
 #player video{width:100%;height:100%;object-fit:contain}
 #cap{position:absolute;left:24px;right:24px;bottom:calc(90px + var(--sb));text-align:center;font-weight:700;font-size:22px;line-height:1.2;letter-spacing:-.025em;text-shadow:0 0 4px #000,0 1px 8px #000;pointer-events:none;text-wrap:balance}
-#closeP{position:absolute;right:16px;top:calc(12px + var(--st))}
+#closeP{position:absolute;right:calc(16px + env(safe-area-inset-right,0px));top:calc(12px + var(--st))}
 #toast{position:fixed;left:50%;top:calc(50% - 24px);transform:translateX(-50%);background:var(--tinta);color:var(--fondo);padding:12px 18px;border-radius:14px;font-weight:500;font-size:14px;line-height:1.3;z-index:9;width:max-content;max-width:86vw;text-align:center;pointer-events:none}
 #toast button{pointer-events:auto;margin:-12px -10px -12px 6px;padding:12px 10px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
@@ -199,6 +230,14 @@ dialog p{margin:0;padding:8px 14px 10px 12px;font-size:13px;line-height:1.35;dis
   <input id="buscar" type="search" placeholder="Buscar en tus guiones" aria-label="Buscar en tus guiones" autocomplete="off">
   <ul id="ads"></ul>
   <div class="bar" id="dock"><button class="recbtn" id="nuevoAd" aria-label="Nuevo ad"></button></div>
+</main>
+
+<main id="guia" class="page" hidden>
+  <div class="head"><button class="marca" data-inicio aria-label="Rec por TWING. Ir al inicio"><i></i><span>Rec</span><em>×</em><svg viewBox="14 -740 2669 740"><path d="M231 0L231-392L327-392L327-494L231-494L231-648L109-648L109-494L14-494L14-392L109-392L109 0Z M467 0L586 0L654-212C679-293 688-328 693-351C697-326 708-279 728-214L796 0L910 0L1081-494L952-494L886-282C877-251 861-192 853-155C847-188 827-262 821-282L755-494L631-494L563-282C547-233 538-202 529-154C520-200 510-243 499-282L434-494L307-494Z M1171-593C1211-593 1244-626 1244-667C1244-708 1211-740 1171-740C1129-740 1096-708 1096-667C1096-626 1129-593 1171-593ZM1110 0L1232 0L1232-494L1110-494Z M1435 0L1435-266C1435-346 1481-398 1556-398C1619-398 1660-358 1660-275L1660 0L1782 0L1782-304C1782-432 1718-509 1594-509C1527-509 1467-480 1436-430L1426-494L1313-494L1313 0Z M1829-258C1829-115 1921-10 2061-10C2132-10 2193-39 2224-85L2224-3C2224 79 2170 132 2086 132C2011 132 1962 94 1954 30L1832 30C1847 162 1944 243 2086 243C2246 243 2345 140 2345-25L2345-494L2232-494L2225-426C2196-479 2138-510 2064-510C1923-510 1829-402 1829-258ZM1952-261C1952-342 2004-403 2085-403C2170-403 2221-345 2221-261C2221-175 2169-116 2085-116C2005-116 1952-178 1952-261Z"/><circle cx="2558" cy="-125" r="125"/></svg></button><button class="btn small" id="gSalta">Saltar</button></div>
+  <nav id="gPasos" aria-label="Partes de la guía"></nav>
+  <h1 id="gT" tabindex="-1"></h1>
+  <div id="gCuerpo"></div>
+  <div class="bar"><div><button class="btn" id="gAtras">Atrás</button><button class="btn main" id="gSigue"></button></div></div>
 </main>
 
 <main id="nuevo" class="page" hidden>
@@ -314,10 +353,11 @@ function show(id, t) {
   if ((id === 'ad' || id === 'cam') && !cur()) id = 'home';
   if (id === 'tanda' && !laTanda(st.tanda)) id = 'home';
   if (id !== 'cam') cola = null;
-  for (const p of ['home', 'nuevo', 'tanda', 'ad', 'cam']) $(p).hidden = p !== id;
+  for (const p of ['home', 'guia', 'nuevo', 'tanda', 'ad', 'cam']) $(p).hidden = p !== id;
   if (id === 'cam') openCam(); else closeCam();
   if (id === 'home') drawHome();
   if (id === 'tanda') { abierto = null; drawTanda(); }
+  if (id === 'guia') { paso = 0; drawGuia(); }
   if (id === 'nuevo') $('raw').value = st.raw;
   if (id === 'ad') drawAd();
   scrollTo(0, 0);
@@ -327,7 +367,7 @@ const redibuja = () => $('tanda').hidden ? drawHome() : drawTanda();
 $('vNuevo').onclick = $('vTanda').onclick = () => show('home');
 $('vAd').onclick = () => { const t = laTanda(cur()?.tanda); if (t) st.tanda = t.id; show(t ? 'tanda' : 'home'); };
 // El logo siempre lleva al inicio: la lista completa, desde arriba.
-document.querySelectorAll('[data-inicio]').forEach(b => b.onclick = () => { st.filtro = 'todos'; abierto = null; $('buscar').value = ''; save(); show('home'); });
+document.querySelectorAll('[data-inicio]').forEach(b => b.onclick = () => { st.filtro = 'todos'; abierto = null; $('buscar').value = ''; st.guia = 1; save(); show('home'); });
 
 /* ---------- Principal ---------- */
 const FILTROS = {
@@ -493,12 +533,14 @@ function cierraMenu() {
 $('menuB').onclick = () => {
   const peso = [...takes.values()].reduce((n, t) => n + t.blob.size, 0) / 1e6, pie = el('p');
   pie.append(el('span', '', 'Tomas en este celular'), el('span', '', !peso ? 'Ninguna' : peso >= 1000 ? (peso / 1000).toFixed(1).replace('.', ',') + ' GB' : peso < 1 ? 'Menos de 1 MB' : Math.round(peso) + ' MB'));
+  const ayuda = el('button'); ayuda.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.6a2.3 2.3 0 114 1.6c-.9.8-1.8 1.2-1.8 2.3M12 16.4v.1"/></svg><span>Cómo funciona</span>';
+  ayuda.onclick = () => { cierraMenu(); show('guia'); };
   abreMenu('', ...Object.entries(FILTROS).flatMap(([k, [n, f]]) => {
     const b = el('button'); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[k]}</svg>`;
     b.append(el('span', '', n), el('b', '', st.ads.filter(f).length)); b.setAttribute('aria-current', st.filtro === k);
     b.onclick = () => { st.filtro = k; abierto = null; save(); cierraMenu(); drawHome(); scrollTo(0, 0); };
     return k === 'papelera' ? [el('hr'), b] : [b];
-  }), el('hr'), pie);
+  }), el('hr'), ayuda, pie);
   $('menuB').setAttribute('aria-expanded', true);
 };
 $('menu').onclick = e => { if (e.target === $('menu')) cierraMenu(); };
@@ -658,7 +700,7 @@ function leerGuion(raw, porLinea) {
     if (/\p{L}/u.test(a.title) && !/\p{Ll}/u.test(a.title)) a.title = a.title[0] + a.title.slice(1).toLowerCase();
     if (a.secs.length && words(primera) <= 9 && a.nota.startsWith(primera)) { a.title = [a.title, primera].filter(Boolean).join(' · '); a.nota = a.nota.slice(primera.length).trim(); }
   }
-  r.nombre = words(primera) <= 9 ? primera : '';
+  r.nombre = words(primera) <= 9 && !/^(\d+(\.\d+)*[.)]?\s*)?([áa]ngulo|hook|body|cta|con\s*\/\s*sin)\b/i.test(primera) ? primera : '';
   return r;
 }
 // Vuelve a escribir el guion con sus etiquetas y notas, para editarlo entero.
@@ -873,6 +915,60 @@ function readLink() {
   return true;
 }
 
+/* ---------- Guía ---------- */
+const ico = d => `<svg viewBox="0 0 24 24">${d}</svg>`;
+const ios = /iPhone|iPad/.test(navigator.userAgent), android = /Android/.test(navigator.userAgent), installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+const pasosG = l => '<ol>' + l.map(([i, t, d]) => `<li><span class="gi" aria-hidden="true">${i}</span><div><strong>${t}</strong>${d}</div></li>`).join('') + '</ol>';
+const EN_IPHONE = [
+  ['1', 'Abrí esta página en Safari', 'Tocá Compartir, el cuadrado con la flecha. Si no lo ves, está dentro del botón ···.'],
+  ['2', 'Elegí “Agregar a inicio”', 'Si aparece “Abrir como app web”, dejalo activado y tocá Agregar.'],
+  ['3', 'Usala siempre desde el ícono', 'Safari y la app guardan por separado: lo que grabes en una no aparece en la otra.']];
+const EN_ANDROID = [
+  ['1', 'Abrí esta página en Chrome', 'Tocá el menú de tres puntos, arriba a la derecha.'],
+  ['2', 'Elegí “Instalar app”', 'En algunos celulares dice “Agregar a la pantalla principal”.'],
+  ['3', 'Abrila desde el ícono', 'La primera vez te pide permiso para la cámara y el micrófono.']];
+const GUIA = [
+  ['Grabá frase por frase.', () => `<div id="demo" class="noche" aria-hidden="true"><div class="tira"><i class="si"></i><i class="si"></i><i></i><i></i><i></i></div><b>Leés una frase, la grabás y pasás a la que sigue.</b><span class="recbtn"></span></div>` + pasosG([
+    ['1', 'Cargá el guion', 'Subí el PDF con toda la tanda o pegá el texto. Rec lo divide en frases y separa los títulos y las notas.'],
+    ['2', 'Grabá cada frase', 'Tocá el botón para grabar y otra vez para cortar. Si te equivocás, repetís solo esa frase.'],
+    ['3', 'Guardá los clips', 'En “Tomas” elegís la mejor de cada frase y las guardás en Fotos, en orden y con nombre.']])],
+  ['Dejala en tu inicio.', () => `<div id="gIcono"><img src="icono-180.png" alt=""><p style="margin:0">${installed ? 'Listo: ya la estás usando como app.' : 'Se abre como una app, a pantalla completa y sin la barra del navegador.'}</p></div>` +
+    (android ? pasosG(EN_ANDROID) : ios ? pasosG(EN_IPHONE) : '<h2>En iPhone</h2>' + pasosG(EN_IPHONE) + '<h2>En Android</h2>' + pasosG(EN_ANDROID))],
+  ['Conocé los controles.', () => '<h2>En la cámara</h2>' + pasosG([
+    [ico('<rect x="2" y="2" width="20" height="20" rx="5" opacity=".45"/><path d="M5 5h14v4H5z" fill="currentColor"/>'), 'Posición del texto', 'Cambia de lugar con cada toque. También podés arrastrarlo con el dedo.'],
+    ['Aa', 'Tamaño del texto', 'Chico, mediano o grande.'],
+    [$('eye').innerHTML, 'Fondo del texto', 'Lo saca para ver mejor el encuadre.'],
+    ['4K<br>60', 'Calidad', 'Elegí entre 1080p y 4K, a 30 o 60 FPS. Te muestra lo que la cámara está dando.'],
+    ['AUTO', 'Pasar sola', 'Al cortar, va directo a la próxima frase sin grabar.'],
+    [$('flip').innerHTML, 'Cámara trasera', 'Para grabar a otra persona: leés la frase en voz alta, tocás grabar y la repite.'],
+    [ico('<rect x="2.5" y="6" width="19" height="12" rx="3"/>'), 'Horizontal', 'Girá el celular y los controles se acomodan. El texto queda del lado de la cámara.']]) +
+    '<h2>En una tanda</h2>' + pasosG([
+    [ico('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/>'), 'Marcar un ad', 'Se marca solo al tener todas sus frases. También lo podés marcar vos.'],
+    [ico('<path d="M6 9h12M6 15h12"/>'), 'Cambiar el orden', 'Arrastrá las dos líneas para grabar en el orden que te convenga.'],
+    ['CTA', 'Grabar por partes', 'Hacé juntos todos los hooks, los bodies o los CTAs, sin cambiar de lugar.']])],
+  ['Antes de grabar.', () => pasosG([
+    [ico('<rect x="7" y="3" width="10" height="18" rx="3"/><path d="M3 9v6M21 9v6"/>'), 'Elegí la posición primero', 'Usá la misma en todo el ad. Para horizontal, desactivá el bloqueo de giro del celular.'],
+    [ico('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>'), 'Buscá luz de frente', 'Ponete mirando a una ventana. Limpiá el lente antes de empezar.'],
+    [$('eye').innerHTML, 'Acercá el texto a la cámara', 'Con el celular a la altura de los ojos, la lectura se nota mucho menos.'],
+    [ico('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/>'), 'Cuidá el sonido', 'Grabá en un lugar sin eco ni ruido y activá No molestar.'],
+    [ico('<path d="M4 7v10M20 7v10M8 12h8"/>'), 'Dejá un segundo de aire', 'Esperá antes de hablar y antes de cortar. Después se edita mucho mejor.'],
+    [ico('<path d="M12 4v11M7.5 11L12 15.5 16.5 11M5 20h14"/>'), 'Guardá los clips al terminar', 'Las tomas viven solo en este celular. Si borrás la app, se pierden.']])]
+];
+let paso = 0;
+function drawGuia(foco) {
+  $('gT').textContent = GUIA[paso][0]; $('gCuerpo').innerHTML = GUIA[paso][1]();
+  pinta([...$('gCuerpo').querySelectorAll('.tira .si')].map(e => { e.style.setProperty('--d', 2); return [e, 1]; }));
+  $('gPasos').replaceChildren(...GUIA.map(([t], i) => {
+    const b = el('button'); b.append(el('i')); b.setAttribute('aria-label', t.replace('.', '')); if (i === paso) b.setAttribute('aria-current', 'step');
+    b.onclick = () => { paso = i; drawGuia(true); }; return b;
+  }));
+  $('gAtras').hidden = !paso; $('gSigue').textContent = paso < GUIA.length - 1 ? 'Seguir' : 'Empezar';
+  scrollTo(0, 0); if (foco) $('gT').focus({ preventScroll: true });
+}
+const cierraGuia = () => { st.guia = 1; save(); show('home'); };
+$('gSalta').onclick = cierraGuia; $('gAtras').onclick = () => { paso--; drawGuia(true); };
+$('gSigue').onclick = () => { if (paso === GUIA.length - 1) return cierraGuia(); paso++; drawGuia(true); };
+
 /* ---------- Cámara ---------- */
 let stream, mr, busy = false, t0, tick, camRun = 0, wake;
 const recording = () => mr?.state === 'recording';
@@ -907,23 +1003,50 @@ function closeCam() { camRun++; stopStream(); $('view').srcObject = null; wake?.
 // st.pos va de 0 (arriba, pegado a la camara) a 1 (abajo, sobre los controles).
 const POS = [[0, 'Arriba', 'M5 5h14v4H5z'], [.5, 'Centro', 'M5 10h14v4H5z'], [1, 'Abajo', 'M5 15h14v4H5z']], SIZES = [[22, 'S'], [30, 'M'], [40, 'L']];
 const riel = () => { const a = $('ctop').offsetHeight, b = $('cam').clientHeight - $('cbot').offsetHeight; return [a, Math.max(1, b - a - $('tele').offsetHeight - 12)]; };
+// En horizontal, st.pos va del lado del lente (0) al de los controles (1).
+const apaisado = matchMedia('(orientation:landscape)'), horizontal = () => apaisado.matches && innerHeight < 560;
+const aDerecha = () => [-90, 270].includes(window.orientation ?? screen.orientation?.angle);
+function medidasH() {
+  const C = $('cam'), cs = getComputedStyle(C), der = C.classList.contains('der'), seg = parseFloat(der ? cs.paddingRight : cs.paddingLeft) || 0, W = C.clientWidth;
+  const libre = W - $('cbot').offsetWidth - seg, w = Math.round(Math.min(380, libre * .6)), an = w - 12, r = Math.max(1, libre - 24 - an);
+  return { der, seg, w, an, r, x: p => der ? W - seg - 12 - an - p * r : seg + 12 + p * r, W };
+}
+function drawTeleH() {
+  const T = $('tele'), H = $('cam').clientHeight, m = medidasH(), peg = !st.pos, lado = m.der ? 'Right' : 'Left', top = $('ctop'); let z = SIZES[st.size][0];
+  top.style.cssText = ''; top.style.width = m.w + m.seg + 'px'; top.style['padding' + lado] = 8 + m.seg + 'px';
+  const cab = top.offsetHeight;
+  Object.assign(T.style, { height: '', width: (peg ? m.w + m.seg : m.an) + 'px', paddingLeft: '', paddingRight: '', paddingTop: peg ? cab + 6 + 'px' : '', paddingBottom: peg ? 'calc(12px + var(--sb))' : '', left: (peg ? m.der ? m.W - m.w - m.seg : 0 : m.x(st.pos)) + 'px' });
+  if (peg) T.style['padding' + lado] = 16 + m.seg + 'px';
+  const max = peg ? H : H - cab - 16;
+  do $('lineT').style.fontSize = z + 'px'; while (T.offsetHeight > max && --z > 12);
+  T.style.top = peg ? '0px' : cab + Math.max(0, H - cab - T.offsetHeight) / 2 + 'px'; if (peg) T.style.height = '100%';
+}
 function drawTele() {
+  const hz = horizontal(); $('cam').classList.toggle('h', hz); $('cam').classList.toggle('der', hz && aDerecha());
+  $('tele').classList.toggle('pegado', !st.pos); $('cam').classList.toggle('arriba', !st.pos);
+  if (hz) drawTeleH(); else drawTeleV();
+  const p = POS.reduce((m, o) => Math.abs(o[0] - st.pos) < Math.abs(m[0] - st.pos) ? o : m), k = POS.indexOf(p), x = [5, 10, 15][$('cam').classList.contains('der') ? 2 - k : k];
+  $('pos').innerHTML = `<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" opacity=".45"/><path d="${hz ? `M${x} 5v14h4V5z` : p[2]}" fill="currentColor"/></svg>`;
+  $('pos').setAttribute('aria-label', 'Posición del teleprompter: ' + (hz ? ['Junto a la cámara', 'Centro', 'Junto a los controles'][k] : p[1]));
+  $('size').textContent = 'Aa ' + SIZES[st.size][1];
+}
+function drawTeleV() {
   const T = $('tele'), max = $('cam').clientHeight * .36; let z = SIZES[st.size][0];
-  T.classList.toggle('pegado', !st.pos); $('cam').classList.toggle('arriba', !st.pos);
+  T.style.cssText = $('ctop').style.cssText = '';
   const cab = $('ctop').offsetHeight; T.style.paddingTop = st.pos ? '' : cab + 10 + 'px';
   do $('lineT').style.fontSize = z + 'px'; while (T.offsetHeight - (st.pos ? 0 : cab) > max && --z > 13);
   const [a, r] = riel(); T.style.top = st.pos ? a + st.pos * r + 'px' : '0px';
-  const p = POS.reduce((m, o) => Math.abs(o[0] - st.pos) < Math.abs(m[0] - st.pos) ? o : m);
-  $('pos').innerHTML = `<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" opacity=".45"/><path d="${p[2]}" fill="currentColor"/></svg>`;
-  $('pos').setAttribute('aria-label', 'Posición del teleprompter: ' + p[1]);
-  $('size').textContent = 'Aa ' + SIZES[st.size][1];
 }
 $('pos').onclick = () => { const i = POS.findIndex(o => o[0] > st.pos + .01); st.pos = i < 0 ? 0 : POS[i][0]; save(); drawTele(); };
 $('size').onclick = () => { st.size = (st.size + 1) % 3; save(); drawTele(); };
 let drag;
-$('tele').onpointerdown = e => { if (e.button) return; $('tele').setPointerCapture(e.pointerId); drag = { y: e.clientY, top: st.pos ? $('tele').offsetTop : $('ctop').offsetHeight }; };
+$('tele').onpointerdown = e => { if (e.button) return; $('tele').setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, pos: st.pos, top: st.pos ? $('tele').offsetTop : $('ctop').offsetHeight }; };
 $('tele').onpointermove = e => {
-  if (!drag || (!drag.on && Math.abs(e.clientY - drag.y) < 5)) return;
+  const hz = horizontal(); if (!drag || (!drag.on && Math.abs(hz ? e.clientX - drag.x : e.clientY - drag.y) < 5)) return;
+  if (hz) {
+    const m = medidasH(); drag.on = true; $('tele').classList.add('mueve');
+    st.pos = Math.min(1, Math.max(.001, drag.pos + (e.clientX - drag.x) * (m.der ? -1 : 1) / m.r)); return drawTele();
+  }
   drag.on = true; $('tele').classList.add('mueve'); $('tele').classList.remove('pegado'); $('cam').classList.remove('arriba'); $('tele').style.paddingTop = '';
   const [a, r] = riel(); st.pos = Math.min(1, Math.max(0, (drag.top + e.clientY - drag.y - a) / r)); $('tele').style.top = a + st.pos * r + 'px';
 };
@@ -954,38 +1077,41 @@ function drawCam() {
   $('prev').disabled = on || busy || !vecina(-1); $('next').disabled = on || busy;
   $('rec').disabled = !on && (busy || !stream || !$('msg').hidden);
   $('rec').setAttribute('aria-label', on ? 'Cortar' : 'Grabar');
-  if (!on) { $('rec').textContent = ''; $('rec').style.width = ''; }
+  if (!on) { $('rec').textContent = ''; $('rec').style.width = $('rec').style.height = ''; }
   drawTele();
 }
 const MIMES = ['video/mp4;codecs=avc1.640034,mp4a.40.2', 'video/mp4;codecs=avc1.640033,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
 function startRec() {
-  const mime = MIMES.find(m => MediaRecorder.isTypeSupported(m)) || '', A = cur(), scene = A.scenes[A.at], chunks = [], atras = !st.front; let sigue = false;
+  const mime = MIMES.find(m => MediaRecorder.isTypeSupported(m)) || '', A = cur(), scene = A.scenes[A.at], chunks = [], atras = !st.front, hor = acostado(), poseIni = laPose(); let sigue = false; giro = false; horRec = $('view').videoWidth ? hor : null;
   const c = stream.getVideoTracks()[0].getSettings();
   const rate = (Math.min(c.width, c.height) >= 2160 ? 45e6 : 18e6) * (c.frameRate > 40 ? 1.5 : 1);
   try { mr = new MediaRecorder(stream, { ...(mime && { mimeType: mime }), videoBitsPerSecond: rate, audioBitsPerSecond: 192000 }); mr.start(); }
   catch { mr = null; return toast('No se pudo empezar a grabar'); }
   const me = mr;
   me.ondataavailable = e => e.data.size && chunks.push(e.data);
-  me.onerror = () => toast('Hubo un error al grabar');
+  me.onerror = () => { if (!giro) toast('Hubo un error al grabar'); };
   me.onstop = async () => {
     clearInterval(tick);
+    // Algunos navegadores cortan solos al girar, antes de que llegue el aviso.
+    if (!giro && (laPose() !== poseIni || (horRec != null && horRec !== acostado()))) cortaPorGiro();
     const dur = (performance.now() - t0) / 1000, type = (me.mimeType || mime || 'video/mp4').split(';')[0];
     const blob = new Blob(chunks, { type });
     if (blob.size && dur >= .4) {
-      const t = { id: uid(), scene: scene.id, text: scene.text, blob, dur, ts: Date.now() };
+      const t = { id: uid(), scene: scene.id, text: scene.text, blob, dur, hor, ts: Date.now() };
       takes.set(t.id, t); scene.pick = t.id; if (A.hecho === false) delete A.hecho; if (atras) st.dictados++; A.ts = Date.now(); save(); sigue = atras ? st.autoT : st.autoF;
       try { await store('readwrite', o => o.put(t)); }
       catch { toast('Sin espacio para guardar: descargá las tomas antes de cerrar'); }
     } else toast('Toma muy corta, no se guardó');
     busy = false; if ($('cam').hidden) return;
-    if (sigue && !document.hidden) avanza(); else drawCam();
+    if (sigue && !giro && !document.hidden) avanza(); else drawCam();
   };
   t0 = performance.now(); $('rec').textContent = '0';
   tick = setInterval(() => {
     const t = (performance.now() - t0) / 1000;
     $('rec').textContent = Math.floor(t);
     // El punto se estira: rapido al principio, cada vez mas lento, sin salirse de la pantalla.
-    $('rec').style.width = 76 + (Math.min(innerWidth - 48, 420) - 76) * (1 - Math.exp(-t / 5)) + 'px';
+    const hz = horizontal(), max = hz ? $('rec').parentNode.clientHeight : Math.min(innerWidth - 48, 420);
+    $('rec').style[hz ? 'height' : 'width'] = 76 + (max - 76) * (1 - Math.exp(-t / 5)) + 'px';
   }, 200);
   drawCam();
 }
@@ -1027,6 +1153,24 @@ $('cal').onclick = () => {
   }), el('hr'), pie);
 };
 addEventListener('resize', () => $('cam').hidden || drawCam());
+// Girar el celular: el video no puede cambiar de forma en la mitad de una toma, así que se corta ahí.
+let giro = false, pose, giroT, horRec = null;
+function cortaPorGiro() { giro = true; stopRec(); toast('Giraste el celular y se cortó la toma. Repetila en esta posición'); }
+const acostado = () => $('view').videoWidth > $('view').videoHeight, laPose = () => apaisado.matches + ' ' + aDerecha();
+function gira() {
+  const p = laPose(); if (p === pose) return; pose = p; if ($('cam').hidden) return;
+  if (recording()) cortaPorGiro();
+  drawCam(); clearTimeout(giroT);
+  // Si la cámara no acompañó el giro, se vuelve a abrir.
+  giroT = setTimeout(() => { if (!$('cam').hidden && stream && !recording() && !busy && (ios || android) && acostado() !== apaisado.matches) openCam(); }, 900);
+}
+pose = laPose(); apaisado.addEventListener('change', gira); addEventListener('orientationchange', gira);
+$('view').addEventListener('resize', () => {
+  if ($('cam').hidden || !stream || !$('view').videoWidth) return; drawCam();
+  if (recording() && horRec != null && horRec !== acostado()) return cortaPorGiro(); if (recording() || giro) return;
+  const antes = chosen(cur()).map(o => o.t.hor).filter(h => h != null);
+  if (antes.length && antes.every(h => h !== acostado())) toast(`Este ad lo venís grabando en ${antes[0] ? 'horizontal' : 'vertical'}`);
+});
 document.addEventListener('visibilitychange', () => {
   if ($('cam').hidden) return;
   if (document.hidden) stopRec(); else if (!stream || stream.getVideoTracks()[0].readyState === 'ended') openCam();
@@ -1053,6 +1197,7 @@ function drawClips() {
     takesOf(s).forEach((t, k) => {
       const on = pick(s) === t, d = el('div', 'take' + (on ? ' on' : '')), p = el('button'), cap = el('i'), x = el('button', '', 'Borrar');
       cap.style.width = Math.min(96, 14 + t.dur * 12) + 'px'; if (on) barras.push([cap, t.dur]);
+      if (t.hor) { p.innerHTML = ico('<rect x="2.5" y="6" width="19" height="12" rx="3"/>'); p.firstChild.setAttribute('role', 'img'); p.firstChild.setAttribute('aria-label', 'Horizontal'); }
       p.append(cap, `${on ? '✓ ' : ''}Toma ${k + 1}`, el('b', '', t.dur.toFixed(1).replace('.', ',') + ' s'));
       p.setAttribute('aria-pressed', on);
       p.onclick = () => { s.pick = t.id; save(); drawAd(); play([{ s, t }]); };
@@ -1117,7 +1262,6 @@ $('zip').onclick = async () => {
   } catch { toast('No se pudo armar el ZIP'); }
   $('zip').textContent = ZIP(); $('zip').disabled = false;
 };
-const ios = /iPhone|iPad/.test(navigator.userAgent), installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 navigator.serviceWorker?.register('sw.js').catch(() => {});
 (async () => {
   try {
@@ -1128,8 +1272,8 @@ navigator.serviceWorker?.register('sw.js').catch(() => {});
     for (const a of st.ads.filter(a => a.del && Date.now() - a.del > 30 * DIA)) await dropAd(a);
     st.tandas = st.tandas.filter(t => st.ads.some(a => a.tanda === t.id)); save();
   } catch { toast('Este navegador no guarda las tomas: descargalas antes de cerrar'); }
-  readLink() ? show('ad', 'frases') : show('home');
-  if (ios && !installed && $('ad').hidden) toast('Para instalarla: Compartir → Agregar a inicio');
+  readLink() ? show('ad', 'frases') : show(st.guia ? 'home' : 'guia');
+  if (ios && !installed && !$('home').hidden) toast('Para instalarla: Compartir → Agregar a inicio');
   document.fonts?.ready.then(() => { if (!$('cam').hidden) drawCam(); else document.querySelectorAll('#tFrases textarea').forEach(grow); });
 })();
 addEventListener('hashchange', () => { if (!recording() && readLink()) show('ad', 'frases'); });
