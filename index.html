@@ -190,14 +190,21 @@ dialog p{margin:0;padding:8px 14px 10px 12px;font-size:13px;line-height:1.35;dis
 .clean #ctop,.clean #tele,.clean #cbot{background:none;text-shadow:0 1px 6px #000,0 0 2px #000}.clean #grip{opacity:.4}
 .tools{display:flex;background:rgba(255,240,248,.14);border-radius:99px;padding:0 6px;transition:opacity .3s}
 .clean .tools{background:rgba(23,7,15,.5)}
-.tools button{min-width:50px;height:48px;display:grid;place-items:center;font:400 11px/1.25 var(--mono)}
-#eye[aria-pressed=false],#auto[aria-pressed=false]{opacity:.5}
+.tools button{width:min(50px,calc((100vw - 38px)/7));height:48px;display:grid;place-items:center;font:400 11px/1.25 var(--mono)}
+#eye[aria-pressed=false],#auto[aria-pressed=false],#cta[aria-pressed=false]{opacity:.5}
 #where{text-align:center;min-width:0}#where small{display:block;font:500 13px/1.2 Satoshi,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62vw}
 #guiaT{display:block;font-size:14px;line-height:1.3;margin-bottom:8px;color:var(--gris)}.recording #guiaT{opacity:0}
 .trans{position:relative;width:100%;display:grid;place-items:center}
 .trans .icon{position:absolute;top:10px;width:56px;height:56px;color:var(--tinta)}.trans .icon svg{width:28px;height:28px}
 #prev{left:12px}#next{right:12px}
-.recording .tools,.recording .trans .icon,.recording #ctop .icon{opacity:0;pointer-events:none}
+:is(.recording,.contando) .tools,:is(.recording,.contando) .trans .icon,:is(.recording,.contando) #ctop .icon{opacity:0;pointer-events:none}
+.contando #rec{padding:0;text-align:center;font-size:34px;font-weight:400;line-height:1}
+#cuenta{position:absolute;z-index:3;transform:translate(-50%,-50%);font-weight:700;font-size:150px;line-height:1;letter-spacing:-.05em;text-shadow:0 2px 24px rgba(23,7,15,.75),0 0 4px rgba(23,7,15,.6);pointer-events:none}
+#cuenta b{display:block;animation:late 1s var(--luz)}@keyframes late{from{transform:scale(1.35);opacity:.2}}
+#micro{display:flex;justify-content:center;align-items:center;gap:7px;height:18px;margin-top:2px;font-size:13px;line-height:18px}
+#micro svg{width:14px;height:14px}#micro i{width:88px;height:5px;border-radius:9px;background:rgba(255,240,248,.25);overflow:hidden}
+#micro b{display:block;height:100%;border-radius:9px;background:var(--tinta);transform-origin:0 50%;transform:scaleX(0);transition:transform .12s linear}
+#micro span:empty{display:none}#micro span{font-weight:500}
 #rec{position:relative;z-index:1;font:700 24px Satoshi,sans-serif;font-variant-numeric:tabular-nums;color:var(--fondo);padding:0 25px;text-align:right;transition:width .3s linear,transform .3s var(--luz),box-shadow .6s}
 .recording #rec{box-shadow:0 0 44px 4px #ef50b899}
 /* Horizontal: el lente queda a un costado, asi que el texto va pegado a ese lado y los controles al otro. */
@@ -206,7 +213,7 @@ dialog p{margin:0;padding:8px 14px 10px 12px;font-size:13px;line-height:1.35;dis
 .h #ctop{right:auto;padding-top:4px;border-radius:0 0 20px 0}.h.der #ctop{left:auto;right:0;border-radius:0 0 0 20px}
 .h #cbot{inset:0 0 0 auto;flex-direction:row;gap:10px;padding:10px calc(12px + env(safe-area-inset-right,0px)) calc(10px + var(--sb)) 12px}
 .h.der #cbot{inset:0 auto 0 0;flex-direction:row-reverse;padding-right:12px;padding-left:calc(12px + env(safe-area-inset-left,0px))}
-.h .tools{flex-direction:column;padding:6px 0;border-radius:28px}.h .tools button{min-width:52px;height:clamp(36px,calc((100dvh - 34px - var(--sb))/6),46px)}
+.h .tools{flex-direction:column;padding:6px 0;border-radius:28px}.h .tools button{width:52px;height:clamp(36px,calc((100dvh - 34px - var(--sb))/7),46px)}
 .h .trans{width:76px;height:100%}.h .trans .icon{left:10px;right:auto}.h #prev{top:0}.h #next{top:auto;bottom:0}.h .trans .icon svg{transform:rotate(90deg)}
 .h #rec{padding:0;text-align:center;transition:height .3s linear,transform .3s var(--luz),box-shadow .6s}
 .h #tele{right:auto;padding:14px 22px;display:flex;flex-direction:column;justify-content:center;transition:left .45s var(--luz)}.h #tele.mueve{transition:none}
@@ -286,7 +293,9 @@ dialog p{margin:0;padding:8px 14px 10px 12px;font-size:13px;line-height:1.35;dis
   <div id="ctop">
     <div><button class="icon" id="back" aria-label="Volver al guion"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="where"></span><button class="icon" id="toClips" aria-label="Ver las tomas"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h13"/></svg></button></div>
     <div id="prog"></div>
+    <div id="micro" hidden><svg viewBox="0 0 24 24" role="img" aria-label="Micrófono"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/></svg><i aria-hidden="true"><b id="microN"></b></i><span id="microT"></span></div>
   </div>
+  <div id="cuenta" role="timer" hidden></div>
   <div id="tele"><span id="guiaT">Decila en voz alta y grabá cuando la repita</span><span id="notaT"></span><span id="lineT"></span><span id="sigT"></span><i id="grip"></i></div>
   <div id="cbot">
     <div class="tools">
@@ -294,6 +303,7 @@ dialog p{margin:0;padding:8px 14px 10px 12px;font-size:13px;line-height:1.35;dis
       <button id="size" aria-label="Tamaño del texto"></button>
       <button id="eye" aria-label="Fondo del teleprompter"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
       <button id="cal" aria-label="Calidad de video" aria-haspopup="dialog"></button>
+      <button id="cta" aria-label="Cuenta regresiva de 3 segundos"></button>
       <button id="auto" aria-label="Pasar sola a la frase siguiente"></button>
       <button id="flip" aria-label="Cambiar de cámara"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 0114-4l2 2M20 4v5h-5M20 13a8 8 0 01-14 4l-2-2M4 20v-5h5"/></svg></button>
     </div>
@@ -320,7 +330,7 @@ const words = s => s.split(/\s+/).filter(Boolean).length;
 const DIA = 864e5;
 
 /* ---------- Estado: ads en localStorage, clips en IndexedDB ---------- */
-let st = { ads: [], cur: null, filtro: 'todos', raw: '', front: true, fps: 30, res: 1080, guides: true, pos: 0, size: 1, tandas: [], tanda: null, parte: '', autoF: false, autoT: true, dictados: 0 };
+let st = { ads: [], cur: null, filtro: 'todos', raw: '', front: true, fps: 30, res: 1080, guides: true, pos: 0, size: 1, tandas: [], tanda: null, parte: '', cuenta: false, autoF: false, autoT: true, dictados: 0 };
 try { st = { ...st, ...JSON.parse(localStorage.getItem('escenas') || '{}') }; } catch {}
 let avisado;
 const save = () => { try { localStorage.setItem('escenas', JSON.stringify(st)); } catch { if (!avisado) { avisado = 1; toast('No se pudo guardar el guion en este navegador'); } } };
@@ -1018,6 +1028,7 @@ const GUIA = [
     [$('eye').innerHTML, 'Fondo del texto', 'Lo saca para ver mejor el encuadre.'],
     ['4K<br>60', 'Calidad', 'Elegí entre 1080p y 4K, a 30 o 60 FPS. Te muestra lo que la cámara está dando.'],
     [ico('<rect x="2" y="8" width="20" height="8" rx="4"/>'), 'Sin cortes', 'Para contar una historia. En cada ad elegís “Por partes” o “Todo seguido”, y pasás de frase tocando la pantalla.'],
+    ['3 2 1', 'Cuenta regresiva', 'Prendela para tener 3 segundos y acomodarte. Si te arrepentís, tocá de nuevo el botón.'],
     ['AUTO', 'Pasar sola', 'Al cortar, va directo a la próxima frase sin grabar.'],
     [$('flip').innerHTML, 'Cámara trasera', 'Para grabar a otra persona: leés la frase en voz alta, tocás grabar y la repite.'],
     [ico('<rect x="2.5" y="6" width="19" height="12" rx="3"/>'), 'Horizontal', 'Girá el celular y los controles se acomodan. El texto queda del lado de la cámara.']]) +
@@ -1029,7 +1040,7 @@ const GUIA = [
     [ico('<rect x="7" y="3" width="10" height="18" rx="3"/><path d="M3 9v6M21 9v6"/>'), 'Elegí la posición primero', 'Usá la misma en todo el ad. Para horizontal, desactivá el bloqueo de giro del celular.'],
     [ico('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>'), 'Buscá luz de frente', 'Ponete mirando a una ventana. Limpiá el lente antes de empezar.'],
     [$('eye').innerHTML, 'Acercá el texto a la cámara', 'Con el celular a la altura de los ojos, la lectura se nota mucho menos.'],
-    [ico('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/>'), 'Cuidá el sonido', 'Grabá en un lugar sin eco ni ruido y activá No molestar.'],
+    [ico('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/>'), 'Cuidá el sonido', 'Hablá y mirá que se mueva la barra del micrófono, arriba. Grabá sin eco ni ruido y activá No molestar.'],
     [ico('<path d="M4 7v10M20 7v10M8 12h8"/>'), 'Dejá un segundo de aire', 'Esperá antes de hablar y antes de cortar. Después se edita mucho mejor.'],
     [ico('<path d="M12 4v11M7.5 11L12 15.5 16.5 11M5 20h14"/>'), 'Guardá los clips al terminar', 'Hasta guardarlos, están solo dentro de Rec: si borrás la app, se pierden. Para hacer lugar, usá “Borrar todo lo grabado” en el menú.']])]
 ];
@@ -1061,10 +1072,13 @@ function abreVoz(s) {
     // El compresor del navegador suma volumen por su cuenta; se descuenta para que nunca pase de 0 dB.
     const baja = x.createGain(); baja.gain.value = .75;
     src.connect(mide); src.connect(sube); sube.connect(tope); tope.connect(baja); baja.connect(sale);
-    const v = voz = { x, pista: sale.stream.getAudioTracks()[0], pico: -90, nivel: null }, m = new Float32Array(mide.fftSize);
+    const v = voz = { x, pista: sale.stream.getAudioTracks()[0], pico: -90, nivel: null }, m = new Float32Array(mide.fftSize); let mudo = 0, fuerte = 0, bajo = 0;
     v.reloj = setInterval(() => {
-      if (x.state !== 'running') return void x.resume?.().catch(() => {});
-      mide.getFloatTimeDomainData(m); let e = 0; for (const a of m) e += a * a; const n = dB(Math.sqrt(e / m.length));
+      if (x.state !== 'running') { medidor(0, ''); return void x.resume?.().catch(() => {}); }
+      mide.getFloatTimeDomainData(m); let e = 0, tope = 0; for (const a of m) { e += a * a; if (a > tope) tope = a; else if (-a > tope) tope = -a; } const n = dB(Math.sqrt(e / m.length));
+      // La barra muestra la voz como va a quedar grabada. El aviso aparece solo si hay algo para corregir.
+      mudo = n < -80 ? mudo + 1 : 0; fuerte = tope > .97 ? 20 : Math.max(0, fuerte - 1); bajo = v.nivel != null && v.nivel < NIVEL - 30 ? 1 : 0;
+      medidor((n + (st.gan ?? 12) + 52) / 40, mudo > 25 ? 'No llega sonido' : fuerte ? 'Muy fuerte, alejate un poco' : bajo ? 'Se escucha bajo, acercate' : '');
       v.pico = Math.max(n, v.pico - .3);
       // Solo cuenta lo que parece voz: ni el silencio ni el ruido del ambiente cambian el volumen.
       if (n < -56 || n < v.pico - 16) return;
@@ -1072,10 +1086,11 @@ function abreVoz(s) {
       const g = st.gan ?? 12, q = Math.min(26, Math.max(0, NIVEL - v.nivel)); st.gan = g + Math.max(-.6, Math.min(.4, q - g));
       sube.gain.setTargetAtTime(10 ** (st.gan / 20), x.currentTime, .15);
     }, 100);
-    x.resume?.().catch(() => {});
+    x.resume?.().catch(() => {}); medidor(0, ''); $('micro').hidden = false;
   } catch { cierraVoz(); }
 }
-function cierraVoz() { if (!voz) return; clearInterval(voz.reloj); voz.x.close?.().catch(() => {}); voz = null; }
+function medidor(x, aviso) { $('microN').style.transform = `scaleX(${Math.min(1, Math.max(0, x)).toFixed(2)})`; if ($('microT').textContent !== aviso) $('microT').textContent = aviso; }
+function cierraVoz() { $('micro').hidden = true; if (!voz) return; clearInterval(voz.reloj); voz.x.close?.().catch(() => {}); voz = null; }
 // Para grabar: la imagen de la cámara con la voz nivelada. Si el nivelador no está andando, va el micrófono directo.
 const paraGrabar = () => voz?.x.state === 'running' ? new MediaStream([...stream.getVideoTracks(), voz.pista]) : stream;
 const sesion = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch {} };
@@ -1222,7 +1237,7 @@ async function lugar() {
   try { const e = await navigator.storage.estimate(), q = e.quota - e.usage; if (q < 1.5e9 && !avisoLugar) { avisoLugar = 1; toast('Queda poco lugar en el celular. Guardá los clips y borrá las tomas viejas'); } } catch {}
 }
 function camError(m) { $('msgT').textContent = m; $('msg').hidden = false; drawCam(); }
-function stopStream() { cierraVoz(); stream?.getTracks().forEach(t => { t.onended = null; t.stop(); }); stream = null; }
+function stopStream() { cortaCuenta(); cierraVoz(); stream?.getTracks().forEach(t => { t.onended = null; t.stop(); }); stream = null; }
 function closeCam() { camRun++; stopStream(); $('view').srcObject = null; wake?.release().catch(() => {}); wake = null; }
 
 // st.pos va de 0 (arriba, pegado a la camara) a 1 (abajo, sobre los controles).
@@ -1305,9 +1320,10 @@ function drawCam() {
   $('guiaT').hidden = tr ? on : st.front || st.dictados > 3;
   const sinCorte = on && !!tr;
   $('prev').disabled = sinCorte ? !iF : on || busy || !vecina(-1); $('next').disabled = sinCorte ? !sig : on || busy;
-  $('rec').disabled = !on && (busy || !stream || !$('msg').hidden);
-  $('rec').setAttribute('aria-label', on ? 'Cortar' : 'Grabar');
-  if (!on) { $('rec').textContent = ''; $('rec').style.width = $('rec').style.height = ''; }
+  $('rec').disabled = !on && !contando && (busy || !stream || !$('msg').hidden);
+  $('rec').setAttribute('aria-label', on ? 'Cortar' : contando ? 'Cancelar la cuenta' : 'Grabar');
+  $('cta').innerText = 'CUENTA\n' + (st.cuenta ? 'SÍ' : 'NO'); $('cta').setAttribute('aria-pressed', st.cuenta);
+  if (!on) { $('rec').textContent = contando ? '×' : ''; $('rec').style.width = $('rec').style.height = ''; }
   drawTele();
 }
 const MIMES = ['video/mp4;codecs=avc1.640034,mp4a.40.2', 'video/mp4;codecs=avc1.640033,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
@@ -1359,6 +1375,23 @@ function startRec() {
   }, 200);
   drawCam();
 }
+// Cuenta regresiva: el número va en el hueco más grande, para que el texto se pueda leer mientras tanto.
+let contando = 0;
+function empiezaCuenta() {
+  let n = 3; busy = true; rev?.corta?.(); $('cam').classList.add('contando');
+  const c = $('cam').getBoundingClientRect(), t = $('tele').getBoundingClientRect(), a = $('ctop').getBoundingClientRect(), b = $('cbot').getBoundingClientRect();
+  const [H, d, h, u, v] = horizontal() ? [1, ...(aDerecha() ? [b.right, c.right] : [c.left, b.left]), t.left, t.right] : [0, a.bottom, b.top, t.top, t.bottom];
+  const [x, y] = [[d, Math.max(d, u)], [Math.min(h, v), h]].sort((p, q) => q[1] - q[0] - p[1] + p[0])[0], medio = (x + y) / 2;
+  $('cuenta').style.left = (H ? medio : c.width / 2) + 'px'; $('cuenta').style.top = (H ? c.height / 2 : medio) + 'px';
+  $('cuenta').style.fontSize = Math.max(64, Math.min(150, (y - x) * .8)) + 'px';
+  const pon = () => $('cuenta').replaceChildren(el('b', '', n)); pon(); $('cuenta').hidden = false;
+  contando = setInterval(() => { if (--n) return pon(); cortaCuenta(); if (stream && !$('cam').hidden) startRec(); }, 1000);
+  drawCam();
+}
+function cortaCuenta() {
+  if (!contando) return; clearInterval(contando); contando = 0; busy = false; $('cuenta').hidden = true; $('cam').classList.remove('contando');
+  if (!$('cam').hidden && cur()) drawCam();
+}
 function stopRec() { if (recording()) { busy = true; mr.stop(); drawCam(); } }
 // La frase vecina: dentro del ad, o en la cola cuando se graba una tanda.
 function vecina(d, falta) {
@@ -1380,17 +1413,18 @@ let arrastro = false;
 $('cam').addEventListener('click', e => { if (recording() && cur().modo && !arrastro && !e.target.closest('button,#cbot')) pasaFrase(1); });
 const move = d => { if (recording() && cur().modo) return pasaFrase(d); if (recording() || busy) return; const o = vecina(d); if (o || d > 0) pasa(o); };
 $('rec').onclick = async () => {
-  if (recording()) return stopRec(); if (busy || !stream) return;
+  if (recording()) return stopRec(); if (contando) return cortaCuenta(); if (busy || !stream) return;
   despierta();
   // Si iOS dejó dormido el nivelador de voz, se lo despierta antes de empezar.
   if (voz && voz.x.state !== 'running') { busy = true; await Promise.race([voz.x.resume().catch(() => {}), espera(400)]); busy = false; if (!stream || $('cam').hidden) return; }
-  startRec();
+  st.cuenta ? empiezaCuenta() : startRec();
 };
 $('prev').onclick = () => move(-1); $('next').onclick = () => move(1);
 $('back').onclick = () => busy || recording() || (cola ? show('tanda') : show('ad', 'frases')); $('toClips').onclick = () => busy || recording() || show('ad', 'tomas');
 $('retry').onclick = openCam;
 $('flip').onclick = () => { st.front = !st.front; save(); openCam(); };
 $('eye').onclick = () => { st.guides = !st.guides; save(); drawCam(); };
+$('cta').onclick = () => { st.cuenta = !st.cuenta; save(); drawCam(); toast(st.cuenta ? 'Al tocar grabar, cuenta 3 segundos y empieza' : 'Al tocar grabar, empieza en el momento'); };
 $('auto').onclick = () => { const k = st.front ? 'autoF' : 'autoT'; st[k] = !st[k]; save(); drawCam(); toast(st[k] ? 'Al cortar, pasa sola a la frase que sigue' : 'Al cortar, se queda en la misma frase'); };
 const CALIDAD = [[1080, 30, 'Liviana'], [1080, 60, 'Movimiento más fluido'], [2160, 30, 'Más detalle'], [2160, 60, 'La máxima']];
 $('cal').onclick = () => {
@@ -1415,7 +1449,7 @@ function cortaPorGiro() { giro = true; stopRec(); toast('Giraste el celular y se
 const acostado = () => $('view').videoWidth > $('view').videoHeight, laPose = () => apaisado.matches + ' ' + aDerecha();
 function gira() {
   const p = laPose(); if (p === pose) return; pose = p; if ($('cam').hidden) return;
-  if (recording()) cortaPorGiro();
+  cortaCuenta(); if (recording()) cortaPorGiro();
   drawCam(); clearTimeout(giroT);
   // Si la cámara no acompañó el giro, se vuelve a abrir.
   giroT = setTimeout(() => { if (!$('cam').hidden && stream && !recording() && !busy && (ios || android) && acostado() !== apaisado.matches) openCam(); }, 900);
@@ -1429,7 +1463,7 @@ $('view').addEventListener('resize', () => {
 });
 document.addEventListener('visibilitychange', () => {
   if ($('cam').hidden) return;
-  if (document.hidden) stopRec(); else if (!stream || stream.getVideoTracks()[0].readyState === 'ended') openCam(); else despierta();
+  if (document.hidden) { cortaCuenta(); stopRec(); } else if (!stream || stream.getVideoTracks()[0].readyState === 'ended') openCam(); else despierta();
 });
 addEventListener('keydown', e => {
   if ($('cam').hidden || e.repeat || $('menu').open) return;
