@@ -105,7 +105,6 @@ li{border-top:1px solid var(--linea);padding:12px 0}
 .asa{width:44px;height:64px;margin-right:-10px;flex:none;display:grid;place-items:center;color:var(--gris);touch-action:none;cursor:grab}
 #tLista li.mueve{position:relative;z-index:1;border-radius:18px;background:var(--t3);border-color:transparent}
 #tLista .acc{padding-left:34px}
-#tBorrar{margin-top:20px;color:var(--gris);background:none;padding:0}
 .notaC{display:flex;align-items:flex-start}.notaC textarea{flex:1;min-width:0}.notaC .icon{height:36px;margin-top:-1px}.notaC .icon svg{width:16px;height:16px}
 
 /* Guia */
@@ -136,6 +135,12 @@ dialog button b{font:400 13px var(--mono);color:var(--gris)}
 dialog button[aria-current=true]{background:var(--t3);font-weight:700}dialog button[aria-current=true] :is(svg,b){color:var(--tinta)}
 dialog{max-height:calc(100dvh - 74px);overflow:auto}
 @media (max-height:500px){dialog.abajo{margin:auto;max-height:calc(100dvh - 20px)}dialog.abajo button{min-height:50px;padding-top:4px;padding-bottom:4px}}
+dialog.aviso{margin:auto;width:min(340px,100vw - 40px);padding:24px 20px 16px;transform-origin:50% 50%}
+.aviso h2{margin:0 0 8px;font-weight:700;font-size:23px;line-height:1.15;letter-spacing:-.035em;text-wrap:balance}.aviso p{display:block;padding:0;margin:0 0 10px;font-size:16px;line-height:1.4}.aviso p.ojo{color:var(--tinta);font-weight:700}
+.aviso button{justify-content:center;border-radius:99px;margin-top:8px;padding:0 14px}.aviso .btn.main:active{background:var(--tinta)}.aviso .btn.main:hover{background:var(--tinta)}
+#tTomas>p{margin-bottom:12px;text-wrap:pretty}#tTomas .chips{margin-bottom:20px}#tTomas .chips button:disabled{opacity:.4}
+.btn.borra{margin-top:20px;color:var(--gris);background:none;padding:0}.borra+.borra{margin-left:20px}
+@media (max-width:359px){.bar .btn{font-size:14px;padding:0 10px}}
 dialog hr{border:0;border-top:1px solid var(--linea);margin:6px 12px}
 dialog p{margin:0;padding:8px 14px 10px 12px;font-size:13px;line-height:1.35;display:flex;justify-content:space-between;gap:12px}
 @media (hover:hover){dialog button:not([aria-current=true]):hover{background:var(--t2)}}
@@ -256,8 +261,8 @@ dialog p{margin:0;padding:8px 14px 10px 12px;font-size:13px;line-height:1.35;dis
   <div class="tabs" role="tablist" aria-label="Orden"><button role="tab" data-orden="archivo">Orden del archivo</button><button role="tab" data-orden="mio">Mi orden</button></div>
   <div class="partes" role="group" aria-label="Qué grabar"><button data-parte="">Todo</button><button data-parte="Hook">Hooks</button><button data-parte="Body">Bodies</button><button data-parte="CTA">CTAs</button></div>
   <ol id="tLista"></ol>
-  <button class="btn small" id="tBorrar">Eliminar tanda</button>
-  <div class="bar"><div><button class="btn main" id="tGo"></button></div></div>
+  <button class="btn small borra" id="tLimpia">Borrar las tomas</button><button class="btn small borra" id="tBorrar">Eliminar tanda</button>
+  <div class="bar"><div><button class="btn" id="tGuarda"></button><button class="btn main" id="tGo"></button></div></div>
 </main>
 
 <main id="ad" class="page" hidden>
@@ -267,8 +272,8 @@ dialog p{margin:0;padding:8px 14px 10px 12px;font-size:13px;line-height:1.35;dis
   <div class="tabs" role="tablist"><button role="tab" data-tab="frases">Frases</button><button role="tab" data-tab="guion">Guion entero</button><button role="tab" data-tab="tomas">Tomas</button></div>
   <section id="tFrases"><details id="notasAd"></details><ol id="list"></ol><button class="btn small" id="mas">Agregar frase</button></section>
   <section id="tGuion"><p>Cada renglón es una frase. Los títulos (Hook 1:, Body:, CTA:), los renglones con Nota: y lo que va entre [corchetes] no se leen en cámara.</p><textarea id="full" class="caja" aria-label="Guion entero"></textarea></section>
-  <section id="tTomas"><ol id="cList"></ol></section>
-  <div class="bar"><div id="bEdit"><button class="btn main" id="go"></button></div><div id="bTomas"><button class="btn" id="playAll">Ver todo</button><button class="btn main" id="share">Guardar clips</button><button class="btn main" id="zip">Descargar ZIP</button></div></div>
+  <section id="tTomas"><p id="comoG"></p><div class="chips"><button id="playAll">Ver todo</button><button id="zip">Descargar ZIP</button></div><ol id="cList"></ol><button class="btn small borra" id="aLimpia">Borrar las tomas de este ad</button></section>
+  <div class="bar"><div id="bEdit"><button class="btn main" id="go"></button></div><div id="bTomas"><button class="btn main" id="share"></button></div></div>
 </main>
 
 <main id="cam" hidden>
@@ -333,10 +338,13 @@ const takesOf = s => [...takes.values()].filter(t => t.scene === s.id).sort((a, 
 const pick = s => takes.get(s.pick) || takesOf(s).at(-1);
 async function dropTake(id) { takes.delete(id); await store('readwrite', o => o.delete(id)); }
 async function dropAd(a) { for (const s of a.scenes) for (const t of takesOf(s)) await dropTake(t.id); st.ads = st.ads.filter(o => o !== a); save(); }
-const chosen = a => a.scenes.map((s, i) => ({ s, i, t: pick(s) })).filter(o => o.t);
+const chosen = a => a.scenes.map((s, i) => ({ s, i, t: pick(s) })).filter(o => o.t).map(o => ({ a, ...o }));
 const secs = a => chosen(a).reduce((n, o) => n + o.t.dur, 0);
 // Un ad cuenta como grabado cuando tiene todas sus frases, o cuando se marca a mano.
-const hecho = a => a.hecho ?? chosen(a).length === a.scenes.length;
+// s.ok recuerda qué toma ya se guardó afuera de Rec: aunque después se borre, la frase sigue contando como grabada.
+const lista = s => !!(pick(s) || s.ok), listas = a => a.scenes.filter(lista).length;
+const hecho = a => a.hecho ?? listas(a) === a.scenes.length;
+const porGuardar = o => o.s.ok !== o.t.id, guardado = a => a.scenes.every(s => s.ok) && !chosen(a).some(porGuardar);
 const laTanda = id => st.tandas.find(t => t.id === id);
 const dura = n => { n = Math.round(n); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); };
 
@@ -391,7 +399,7 @@ function pinta(barras) {
 }
 function tira(a) {
   const d = el('div', 'tira'), b = [];
-  for (const s of a.scenes) { const t = pick(s), i = el('i', t ? 'si' : ''); if (t) { i.style.setProperty('--d', Math.max(1, t.dur).toFixed(1)); b.push([i, Math.max(1, t.dur)]); } d.append(i); }
+  for (const s of a.scenes) { const t = pick(s) || (s.ok && { dur: 1 }), i = el('i', t ? 'si' : ''); if (t) { i.style.setProperty('--d', Math.max(1, t.dur).toFixed(1)); b.push([i, Math.max(1, t.dur)]); } d.append(i); }
   pinta(b);
   return d;
 }
@@ -419,7 +427,7 @@ function drawAds() {
 function filaAd(a) {
   const c = chosen(a).length, li = el('li', abierto === a.id ? 'abierto' : ''), b = el('button', 'ad'), m = el('span', 'meta');
   b.setAttribute('aria-expanded', abierto === a.id);
-  m.append(el('span', '', `${a.tanda && !$('tanda').hidden ? '' : fecha(a.ts) + ' · '}${hecho(a) ? 'Grabado' : c + ' de ' + a.scenes.length + ' frases'}`), el('b', '', c ? dura(secs(a)) : ''));
+  m.append(el('span', '', `${a.tanda && !$('tanda').hidden ? '' : fecha(a.ts) + ' · '}${guardado(a) ? 'Guardado' : hecho(a) ? 'Grabado' : listas(a) + ' de ' + a.scenes.length + ' frases'}`), el('b', '', c ? dura(secs(a)) : ''));
   b.append(el('strong', '', a.title || 'Sin nombre'), m, tira(a));
   b.onclick = () => { abierto = abierto === a.id ? null : a.id; $('tanda').hidden ? drawAds() : drawTanda(); };
   li.append(b);
@@ -446,13 +454,16 @@ function ordenados(t) {
 const armaCola = t => ordenados(t).filter(a => !hecho(a)).flatMap(a => a.scenes.filter(s => !st.parte || secDe(a, s)?.tipo === st.parte).map(s => ({ a, s })));
 function drawTanda() {
   const t = laTanda(st.tanda), L = t ? ordenados(t) : []; if (!L.length) return show('home');
-  const q = armaCola(t), faltan = q.filter(o => !pick(o.s)).length, n = L.filter(hecho).length;
+  const q = armaCola(t), faltan = q.filter(o => !lista(o.s)).length, n = L.filter(hecho).length;
   $('tituloT').value = t.name;
   $('tInfo').textContent = `${n} de ${L.length} ads grabados`;
   document.querySelectorAll('[data-orden]').forEach(b => b.setAttribute('aria-selected', b.dataset.orden === (t.modo || 'archivo')));
   document.querySelectorAll('[data-parte]').forEach(b => b.setAttribute('aria-pressed', b.dataset.parte === st.parte));
   $('tGo').disabled = !faltan;
-  $('tGo').textContent = faltan ? `Grabar ${faltan} ${faltan === 1 ? 'frase' : 'frases'}` : 'No queda nada por grabar';
+  const clips = L.flatMap(chosen), p = clips.filter(porGuardar).length;
+  $('tGo').textContent = faltan ? `Grabar ${faltan} ${faltan === 1 ? 'frase' : 'frases'}` : p ? '' : 'No queda nada por grabar';
+  $('tGo').hidden = !faltan && !!p; $('tGuarda').hidden = !p; $('tGuarda').classList.toggle('main', !faltan);
+  $('tGuarda').textContent = faltan ? `Guardar ${p} ${p === 1 ? 'clip' : 'clips'}` : rotulo(p); $('tLimpia').hidden = !clips.length;
   $('tLista').replaceChildren(...L.map(a => {
     const li = filaAd(a), f = el('div', 'fila'), c = el('button', 'check'), h = el('button', 'asa');
     li.dataset.id = a.id; if (hecho(a)) li.classList.add('hecho');
@@ -490,12 +501,14 @@ document.querySelectorAll('[data-parte]').forEach(b => b.onclick = () => { st.pa
 $('tituloT').oninput = () => { laTanda(st.tanda).name = $('tituloT').value; save(); };
 $('tituloT').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 $('tituloT').onblur = () => { const t = laTanda(st.tanda); if (t && !t.name.trim()) { t.name = 'Tanda'; $('tituloT').value = t.name; save(); } };
+$('tGuarda').onclick = () => guarda(ordenados(laTanda(st.tanda)).flatMap(chosen), redibuja, laTanda(st.tanda).name);
+$('tLimpia').onclick = () => preguntaBorrar(deTanda(laTanda(st.tanda)).flatMap(a => a.scenes.flatMap(takesOf)), redibuja);
 $('tBorrar').onclick = () => {
   const L = deTanda(laTanda(st.tanda)), ya = Date.now(); if (!confirm(`¿Eliminar la tanda con sus ${L.length} ads? Quedan 30 días en Eliminados.`)) return;
   L.forEach(a => a.del = ya); save(); show('home');
 };
 $('tGo').onclick = () => {
-  const q = armaCola(laTanda(st.tanda)), o = q.find(o => !pick(o.s)); if (!o) return;
+  const q = armaCola(laTanda(st.tanda)), o = q.find(o => !lista(o.s)); if (!o) return;
   va(o); show('cam'); cola = q.map(({ a, s }) => [a.id, s.id]); drawCam();
 };
 const va = ({ a, s }) => { st.cur = a.id; a.at = a.scenes.indexOf(s); save(); };
@@ -508,12 +521,13 @@ function acciones(a, c) {
     bt('Borrar para siempre', async () => { if (confirm('¿Borrar este ad y sus tomas para siempre? No se puede deshacer.')) { await dropAd(a); redibuja(); } });
     return d;
   }
-  bt(c === a.scenes.length ? 'Abrir cámara' : c ? 'Seguir grabando' : 'Grabar', () => { const i = a.scenes.findIndex(s => !pick(s)); if (i >= 0) a.at = i; abrir('cam'); }, 'main');
+  const falta = hecho(a) && chosen(a).filter(porGuardar).length; if (falta) bt(rotulo(falta), () => guarda(chosen(a), redibuja), 'main');
+  bt(listas(a) === a.scenes.length ? 'Abrir cámara' : listas(a) ? 'Seguir grabando' : 'Grabar', () => { const i = a.scenes.findIndex(s => !lista(s)); if (i >= 0) a.at = i; abrir('cam'); }, falta ? '' : 'main');
   if (c) bt('Ver todo', () => play(chosen(a)));
   bt('Guion', () => abrir('ad', 'frases'));
   if (c) bt('Tomas', () => abrir('ad', 'tomas'));
   bt(hecho(a) ? 'Marcar pendiente' : 'Marcar grabado', () => { a.hecho = !hecho(a); save(); redibuja(); });
-  bt('Duplicar', () => { const n = newAd({ title: corto(a.title) + ' (copia)', nota: a.nota, secs: (a.secs || []).map(k => ({ ...k })), scenes: a.scenes.map(({ pick, ...s }) => ({ ...s, id: uid() })) }); save(); abierto = n.id; if (a.tanda) { n.tanda = a.tanda; n.n = a.n + .5; save(); } redibuja(); toast('Se copió el guion, sin las tomas'); });
+  bt('Duplicar', () => { const n = newAd({ title: corto(a.title) + ' (copia)', nota: a.nota, secs: (a.secs || []).map(k => ({ ...k })), scenes: a.scenes.map(({ pick, ok, ...s }) => ({ ...s, id: uid() })) }); save(); abierto = n.id; if (a.tanda) { n.tanda = a.tanda; n.n = a.n + .5; save(); } redibuja(); toast('Se copió el guion, sin las tomas'); });
   bt('Eliminar', () => { a.del = Date.now(); abierto = null; save(); redibuja(); toast('Está en Eliminados por 30 días'); });
   return d;
 }
@@ -525,14 +539,41 @@ const ICONOS = {
   listos: '<circle cx="12" cy="12" r="8"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/>',
   papelera: '<path d="M5 7h14M10 4h4M7 7l.8 11.2A2 2 0 009.8 20h4.4a2 2 0 002-1.8L17 7"/>'
 };
-function abreMenu(clase, ...hijos) { $('menu').className = clase; $('menu').replaceChildren(...hijos); $('menu').showModal(); }
+function abreMenu(clase, ...hijos) { const m = $('menu'); if (m.open) m.close(); m.className = clase; m.setAttribute('aria-label', 'Menú'); m.replaceChildren(...hijos); m.showModal(); }
+// Pregunta antes de algo que no se puede deshacer. Cada botón: [texto, qué hace].
+function pregunta(titulo, textos, botones) {
+  abreMenu('aviso', el('h2', '', titulo), ...textos.filter(Boolean).map(t => Array.isArray(t) ? el('p', 'ojo', t[0]) : el('p', '', t)), ...botones.map(([t, f], i) => {
+    const b = el('button', 'btn' + (i ? '' : ' main'), t); b.onclick = () => { cierraMenu(); f?.(); }; return b;
+  }));
+  $('menu').setAttribute('aria-label', titulo);
+}
+const tam = l => { const n = l.reduce((n, t) => n + t.blob.size, 0) / 1e6; return n >= 1000 ? (n / 1000).toFixed(1).replace('.', ',') + ' GB' : n < 1 ? 'Menos de 1 MB' : Math.round(n) + ' MB'; };
+const cuantas = (n, uno, mas) => `${n} ${n === 1 ? uno : mas}`;
+async function borraTomas(l, listo) {
+  try { await store('readwrite', o => l.map(t => o.delete(t.id)).at(-1)); }
+  catch { return toast('No se pudieron borrar las tomas'); }
+  l.forEach(t => takes.delete(t.id));
+  for (const a of st.ads) for (const s of a.scenes) if (s.pick && !takes.has(s.pick)) delete s.pick;
+  save(); listo(); toast(l.length === 1 ? 'Se borró la toma' : `Se borraron ${l.length} tomas`);
+}
+function preguntaBorrar(l, listo) {
+  if (!l.length) return;
+  const ids = new Set(l.map(t => t.id)), sin = st.ads.filter(a => !a.del).flatMap(chosen).filter(o => ids.has(o.t.id) && porGuardar(o)).length;
+  const ads = st.ads.filter(a => a.scenes.some(s => takesOf(s).some(t => ids.has(t.id)))).length;
+  pregunta(l.length === 1 ? '¿Borrar la toma?' : `¿Borrar las ${l.length} tomas?`, [
+    sin && [sin === 1 ? 'Hay 1 clip que todavía no guardaste.' : `Hay ${sin} clips que todavía no guardaste.`],
+    `${ads > 1 ? `Son de ${ads} ads. ` : ''}Los guiones quedan. Esto no se puede deshacer.`
+  ], [[l.length === 1 ? 'Borrar la toma' : 'Borrar las tomas', () => borraTomas(l, listo)], ['Cancelar']]);
+}
 function cierraMenu() {
   const m = $('menu'); if (!m.open || m.classList.contains('sale')) return;
   m.classList.add('sale'); setTimeout(() => { m.close(); m.classList.remove('sale'); }, 130);
 }
 $('menuB').onclick = () => {
-  const peso = [...takes.values()].reduce((n, t) => n + t.blob.size, 0) / 1e6, pie = el('p');
-  pie.append(el('span', '', 'Tomas en este celular'), el('span', '', !peso ? 'Ninguna' : peso >= 1000 ? (peso / 1000).toFixed(1).replace('.', ',') + ' GB' : peso < 1 ? 'Menos de 1 MB' : Math.round(peso) + ' MB'));
+  const todas = [...takes.values()], pie = el('p'), limpia = el('button');
+  pie.append(el('span', '', 'Tomas en este celular'), el('span', '', todas.length ? tam(todas) : 'Ninguna'));
+  limpia.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M5 4l14 16"/></svg><span>Borrar todo lo grabado</span>`;
+  limpia.disabled = !todas.length; limpia.onclick = () => preguntaBorrar(todas, drawHome);
   const ayuda = el('button'); ayuda.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.6a2.3 2.3 0 114 1.6c-.9.8-1.8 1.2-1.8 2.3M12 16.4v.1"/></svg><span>Cómo funciona</span>';
   ayuda.onclick = () => { cierraMenu(); show('guia'); };
   abreMenu('', ...Object.entries(FILTROS).flatMap(([k, [n, f]]) => {
@@ -540,7 +581,7 @@ $('menuB').onclick = () => {
     b.append(el('span', '', n), el('b', '', st.ads.filter(f).length)); b.setAttribute('aria-current', st.filtro === k);
     b.onclick = () => { st.filtro = k; abierto = null; save(); cierraMenu(); drawHome(); scrollTo(0, 0); };
     return k === 'papelera' ? [el('hr'), b] : [b];
-  }), el('hr'), ayuda, pie);
+  }), ayuda, el('hr'), pie, limpia);
   $('menuB').setAttribute('aria-expanded', true);
 };
 $('menu').onclick = e => { if (e.target === $('menu')) cierraMenu(); };
@@ -779,11 +820,11 @@ function drawAd() {
   const a = cur(), c = chosen(a), n = a.scenes.length;
   if (a.draft != null) tab = 'guion';
   $('titulo').value = a.title;
-  $('adInfo').textContent = `${c.length} de ${n} ${n === 1 ? 'frase grabada' : 'frases grabadas'}` + (c.length ? ` · ${dura(secs(a))}` : '');
+  $('adInfo').textContent = `${listas(a)} de ${n} ${n === 1 ? 'frase grabada' : 'frases grabadas'}` + (c.length ? ` · ${dura(secs(a))}` : '') + (guardado(a) ? ' · Guardado' : '');
   document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
   $('tFrases').hidden = tab !== 'frases'; $('tGuion').hidden = tab !== 'guion'; $('tTomas').hidden = tab !== 'tomas';
   $('bEdit').hidden = tab === 'tomas'; $('bTomas').hidden = tab !== 'tomas';
-  $('go').textContent = c.length && c.length < n ? 'Seguir grabando' : c.length ? 'Abrir cámara' : 'Grabar';
+  $('go').textContent = listas(a) && listas(a) < n ? 'Seguir grabando' : listas(a) ? 'Abrir cámara' : 'Grabar';
   if (tab === 'frases') drawFrases();
   if (tab === 'guion') { $('full').value = a.draft ?? escribirGuion(a); grow($('full')); }
   if (tab === 'tomas') drawClips();
@@ -893,7 +934,7 @@ $('go').onclick = () => {
   if (!commitFull()) return;
   const a = cur(); a.scenes = a.scenes.filter(s => s.text.trim() || takesOf(s).length);
   if (!a.scenes.length) { a.scenes = [{ id: uid(), text: '' }]; save(); drawAd(); return toast('Escribí al menos una frase'); }
-  const i = a.scenes.findIndex(s => !pick(s)); a.at = i < 0 ? 0 : i; save(); show('cam');
+  const i = a.scenes.findIndex(s => !lista(s)); a.at = i < 0 ? 0 : i; save(); show('cam');
 };
 // El guion viaja en el # del link: no pasa por ningún servidor.
 $('link').onclick = async () => {
@@ -917,7 +958,7 @@ function readLink() {
 
 /* ---------- Guía ---------- */
 const ico = d => `<svg viewBox="0 0 24 24">${d}</svg>`;
-const ios = /iPhone|iPad/.test(navigator.userAgent), android = /Android/.test(navigator.userAgent), installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+const ios = /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), android = /Android/.test(navigator.userAgent), installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 const pasosG = l => '<ol>' + l.map(([i, t, d]) => `<li><span class="gi" aria-hidden="true">${i}</span><div><strong>${t}</strong>${d}</div></li>`).join('') + '</ol>';
 const EN_IPHONE = [
   ['1', 'Abrí esta página en Safari', 'Tocá Compartir, el cuadrado con la flecha. Si no lo ves, está dentro del botón ···.'],
@@ -931,7 +972,7 @@ const GUIA = [
   ['Grabá frase por frase.', () => `<div id="demo" class="noche" aria-hidden="true"><div class="tira"><i class="si"></i><i class="si"></i><i></i><i></i><i></i></div><b>Leés una frase, la grabás y pasás a la que sigue.</b><span class="recbtn"></span></div>` + pasosG([
     ['1', 'Cargá el guion', 'Subí el PDF con toda la tanda o pegá el texto. Rec lo divide en frases y separa los títulos y las notas.'],
     ['2', 'Grabá cada frase', 'Tocá el botón para grabar y otra vez para cortar. Si te equivocás, repetís solo esa frase.'],
-    ['3', 'Guardá los clips', 'En “Tomas” elegís la mejor de cada frase y las guardás en Fotos, en orden y con nombre.']])],
+    ['3', 'Guardá los clips', MODO === 'fotos' ? 'Tocá “Guardar en Fotos” y elegí “Guardar videos”. También podés guardar una tanda completa de una vez.' : 'Con un solo botón guardás los clips del ad o de toda la tanda.']])],
   ['Dejala en tu inicio.', () => `<div id="gIcono"><img src="icono-180.png" alt=""><p style="margin:0">${installed ? 'Listo: ya la estás usando como app.' : 'Se abre como una app, a pantalla completa y sin la barra del navegador.'}</p></div>` +
     (android ? pasosG(EN_ANDROID) : ios ? pasosG(EN_IPHONE) : '<h2>En iPhone</h2>' + pasosG(EN_IPHONE) + '<h2>En Android</h2>' + pasosG(EN_ANDROID))],
   ['Conocé los controles.', () => '<h2>En la cámara</h2>' + pasosG([
@@ -952,7 +993,7 @@ const GUIA = [
     [$('eye').innerHTML, 'Acercá el texto a la cámara', 'Con el celular a la altura de los ojos, la lectura se nota mucho menos.'],
     [ico('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/>'), 'Cuidá el sonido', 'Grabá en un lugar sin eco ni ruido y activá No molestar.'],
     [ico('<path d="M4 7v10M20 7v10M8 12h8"/>'), 'Dejá un segundo de aire', 'Esperá antes de hablar y antes de cortar. Después se edita mucho mejor.'],
-    [ico('<path d="M12 4v11M7.5 11L12 15.5 16.5 11M5 20h14"/>'), 'Guardá los clips al terminar', 'Las tomas viven solo en este celular. Si borrás la app, se pierden.']])]
+    [ico('<path d="M12 4v11M7.5 11L12 15.5 16.5 11M5 20h14"/>'), 'Guardá los clips al terminar', 'Hasta guardarlos, están solo dentro de Rec: si borrás la app, se pierden. Para hacer lugar, usá “Borrar todo lo grabado” en el menú.']])]
 ];
 let paso = 0;
 function drawGuia(foco) {
@@ -1064,7 +1105,7 @@ function drawCam() {
   $('lineT').textContent = s.text;
   $('cam').classList.toggle('recording', on); $('cam').classList.toggle('clean', !st.guides);
   $('view').classList.toggle('mirror', st.front);
-  $('prog').replaceChildren(...A.scenes.map((o, i) => el('i', (pick(o) ? 'si ' : '') + (i === A.at ? 'hoy ' : '') + (i && o.sec !== A.scenes[i - 1].sec ? 'corte' : ''))));
+  $('prog').replaceChildren(...A.scenes.map((o, i) => el('i', (lista(o) ? 'si ' : '') + (i === A.at ? 'hoy ' : '') + (i && o.sec !== A.scenes[i - 1].sec ? 'corte' : ''))));
   pinta([...$('prog').querySelectorAll('.si')].map(e => [e, 1]));
   $('eye').setAttribute('aria-pressed', st.guides);
   // Muestra lo que la cámara entrega de verdad, no lo que se pidió.
@@ -1120,7 +1161,7 @@ function stopRec() { if (recording()) { busy = true; mr.stop(); drawCam(); } }
 function vecina(d, falta) {
   const A = cur(), s = A.scenes[A.at];
   const L = cola ? cola.map(([i, j]) => { const a = st.ads.find(x => x.id === i); return { a, s: a.scenes.find(x => x.id === j) }; }) : A.scenes.map(s => ({ a: A, s }));
-  let i = L.findIndex(o => o.s === s) + d; while (falta && L[i] && pick(L[i].s)) i += d;
+  let i = L.findIndex(o => o.s === s) + d; while (falta && L[i] && lista(L[i].s)) i += d;
   return L[i];
 }
 function pasa(o) {
@@ -1183,13 +1224,14 @@ addEventListener('keydown', e => {
 /* ---------- Tomas ---------- */
 function drawClips() {
   const A = cur(), c = chosen(A);
+  const p = c.filter(porGuardar).length;
   for (const b of ['playAll', 'share', 'zip']) $(b).disabled = !c.length;
-  $('share').hidden = !navigator.canShare?.({ files: [new File(['x'], 'x.mp4', { type: 'video/mp4' })] });
-  $('zip').classList.toggle('main', $('share').hidden); $('zip').textContent = ZIP();
+  $('share').textContent = p || !c.length ? rotulo(p) : 'Guardar de nuevo'; $('zip').hidden = MODO === 'zip'; $('aLimpia').hidden = !A.scenes.some(s => takesOf(s).length);
+  $('comoG').textContent = !c.length ? 'Acá vas a ver las tomas de cada frase.' : COMO;
   const barras = [];
   $('cList').replaceChildren(...A.scenes.flatMap((s, i) => {
     const li = el('li'), row = el('div', 'row'), l = el('div', 'line', s.text), k = s.note && l.append(el('small', 'gris', s.note)), r = el('button', 'btn small' + (takesOf(s).length ? '' : ' borde'), takesOf(s).length ? 'Repetir' : 'Grabar');
-    if (!takesOf(s).length) l.append(el('small', 'falta', 'Falta grabar'));
+    if (!takesOf(s).length) l.append(s.ok ? el('small', '', 'Ya guardada') : el('small', 'falta', 'Falta grabar'));
     if (pick(s)?.text != null && pick(s).text !== s.text) l.append(el('small', '', 'Cambiaste el texto después de grabar'));
     r.onclick = () => { A.at = i; save(); show('cam'); };
     row.append(el('span', 'num', i + 1), l, r); li.append(row);
@@ -1210,7 +1252,6 @@ function drawClips() {
   }));
   pinta(barras);
 }
-const ZIP = () => $('share').hidden ? 'Descargar ZIP' : 'ZIP';
 let purl;
 function play(q) {
   const v = $('player').querySelector('video'); let k = 0;
@@ -1225,11 +1266,38 @@ function play(q) {
 function closeP() { const v = $('player').querySelector('video'); v.onended = null; v.pause(); v.removeAttribute('src'); v.load(); $('player').hidden = true; }
 $('closeP').onclick = closeP; $('playAll').onclick = () => play(chosen(cur()));
 const slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32).replace(/-$/, '');
-const fname = o => `${String(o.i + 1).padStart(2, '0')}_${[secDe(cur(), o.s)?.name, o.s.text].filter(Boolean).map(slug).join('_') || 'escena'}.${o.t.blob.type.includes('mp4') ? 'mp4' : 'webm'}`;
-$('share').onclick = async () => {
-  try { await navigator.share({ files: chosen(cur()).map(o => new File([o.t.blob], fname(o), { type: o.t.blob.type })) }); }
-  catch (e) { if (e.name !== 'AbortError') toast('No se pudo compartir. Probá con Descargar ZIP'); }
-};
+const nroAd = a => String((a.n ?? 0) + 1 | 0).padStart(2, '0') + '-' + (slug(a.title) || 'ad');
+const fname = o => `${String(o.i + 1).padStart(2, '0')}_${[secDe(o.a, o.s)?.name, o.s.text].filter(Boolean).map(slug).join('_') || 'escena'}.${o.t.blob.type.includes('mp4') ? 'mp4' : 'webm'}`;
+/* Guardar: en iPhone, el menú del sistema manda los videos a Fotos; en Android se descargan uno por uno; en compu, un ZIP. */
+const puede = !!navigator.canShare?.({ files: [new File(['x'], 'x.mp4', { type: 'video/mp4' })] });
+const MODO = ios && puede ? 'fotos' : android ? 'celular' : 'zip';
+const COMO = { fotos: 'Tocá Guardar y, en el menú del iPhone, elegí “Guardar videos”: van directo a Fotos. Desde ese menú también los podés mandar por AirDrop o WhatsApp.', celular: 'Tocá Guardar y los clips quedan en tu celular, en Descargas. Si te pide permiso para bajar varios archivos, aceptalo.', zip: 'Se descargan todos los clips juntos, en orden y con nombre.' }[MODO];
+const rotulo = n => !n ? 'Guardar clips' : (n === 1 ? 'Guardar el clip' : `Guardar ${n} clips`) + { fotos: ' en Fotos', celular: '', zip: '' }[MODO];
+const baja = (blob, name) => { const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
+let guardando = false;
+async function guarda(L, listo, tanda) {
+  if (guardando || !L.length) return;
+  const varios = tanda != null, name = o => (varios ? nroAd(o.a) + '_' : '') + fname(o), faltan = L.filter(porGuardar), otra = !faltan.length;
+  let P = otra ? L : faltan; guardando = true;
+  try {
+    if (MODO === 'fotos') {
+      // Muchos videos pesados de una vez pueden colgar el menú: van por partes.
+      let n = 0, peso = 0; while (n < P.length && n < 25 && (!n || peso + P[n].t.blob.size < 7e8)) peso += P[n++].t.blob.size;
+      P = P.slice(0, n); await navigator.share({ files: P.map(o => new File([o.t.blob], name(o), { type: o.t.blob.type })) });
+    } else if (MODO === 'celular') for (const o of P) { baja(o.t.blob, name(o)); await new Promise(r => setTimeout(r, 500)); }
+    else { await zipea(L, tanda); P = L; }
+  } catch (e) { guardando = false; if (e.name !== 'AbortError') toast('No se pudieron guardar. Probá de nuevo o con el ZIP'); return; }
+  guardando = false; if (otra) L.forEach(o => delete o.s.ok);
+  P.forEach(o => o.s.ok = o.t.id); save(); listo();
+  const quedan = L.filter(porGuardar).length;
+  if (quedan) return toast(`Faltan ${cuantas(quedan, 'clip', 'clips')}. Tocá Guardar otra vez`);
+  const todas = [...new Set(L.map(o => o.a))].flatMap(a => a.scenes.flatMap(takesOf));
+  pregunta({ fotos: '¿Ya están en Fotos?', celular: '¿Ya están en tu celular?', zip: '¿Se descargó bien?' }[MODO], [
+    `Fijate que ${L.length === 1 ? 'esté el clip' : `estén los ${L.length} clips`}. Si está todo, podés borrar las tomas de Rec para liberar espacio (${tam(todas).toLowerCase().replace(/[mg]b/, m => m.toUpperCase())}). El guion queda.`
+  ], [['Dejarlas por ahora'], ['Borrarlas de Rec', () => borraTomas(todas, listo)], ['No se guardaron', () => { P.forEach(o => delete o.s.ok); save(); listo(); }]]);
+}
+$('share').onclick = () => guarda(chosen(cur()), drawAd);
+$('aLimpia').onclick = () => preguntaBorrar(cur().scenes.flatMap(takesOf), drawAd);
 // ZIP sin compresión (el video ya viene comprimido).
 const CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n; });
 async function makeZip(files) {
@@ -1250,17 +1318,17 @@ async function makeZip(files) {
   z.setUint32(12, db.size, true); z.setUint32(16, off, true);
   return new Blob([...parts, db, z.buffer], { type: 'application/zip' });
 }
+const guionTxt = a => a.scenes.map((s, i, l) => (s.sec && s.sec !== l[i - 1]?.sec ? `\n${secDe(a, s)?.name}\n` : '') + `${String(i + 1).padStart(2, '0')}. ${s.text}` + (lista(s) ? '' : '  [SIN GRABAR]')).join('\n');
+async function zipea(L, tanda) {
+  if (L.reduce((n, o) => n + o.t.blob.size, 0) > 3.9e9) throw new Error('grande');
+  const ads = [...new Set(L.map(o => o.a))], dir = a => tanda != null ? nroAd(a) + '/' : '';
+  const files = [...L.map(o => ({ name: dir(o.a) + fname(o), blob: o.t.blob })), ...ads.map(a => ({ name: dir(a) + 'guion.txt', blob: new Blob([guionTxt(a)]) }))];
+  baja(await makeZip(files), `rec-${slug(tanda ?? ads[0].title) || 'ad'}-${new Date().toISOString().slice(0, 10)}.zip`);
+}
 $('zip').onclick = async () => {
   $('zip').disabled = true; $('zip').textContent = 'Preparando…';
-  try {
-    const c = chosen(cur()), files = c.map(o => ({ name: fname(o), blob: o.t.blob }));
-    const txt = cur().scenes.map((s, i, l) => (s.sec && s.sec !== l[i - 1]?.sec ? `\n${secDe(cur(), s)?.name}\n` : '') + `${String(i + 1).padStart(2, '0')}. ${s.text}` + (pick(s) ? '' : '  [SIN GRABAR]')).join('\n');
-    files.push({ name: 'guion.txt', blob: new Blob([txt]) });
-    const a = document.createElement('a'), u = URL.createObjectURL(await makeZip(files));
-    a.href = u; a.download = `rec-${slug(cur().title) || 'ad'}-${new Date().toISOString().slice(0, 10)}.zip`; document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(u), 60000);
-  } catch { toast('No se pudo armar el ZIP'); }
-  $('zip').textContent = ZIP(); $('zip').disabled = false;
+  try { await zipea(chosen(cur())); } catch { toast('No se pudo armar el ZIP'); }
+  $('zip').textContent = 'Descargar ZIP'; $('zip').disabled = false;
 };
 navigator.serviceWorker?.register('sw.js').catch(() => {});
 (async () => {
