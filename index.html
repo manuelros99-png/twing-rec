@@ -1044,11 +1044,55 @@ const cierraGuia = () => { st.guia = 1; save(); show('home'); };
 $('gSalta').onclick = cierraGuia; $('gAtras').onclick = () => { paso--; drawGuia(true); };
 $('gSigue').onclick = () => { if (paso === GUIA.length - 1) return cierraGuia(); paso++; drawGuia(true); };
 
+/* ---------- Voz ----------
+   El iPhone entrega el micrófono sin procesar y muy bajo. Se mide la voz y se sube hasta un nivel parejo, con un límite para que no sature. */
+let voz = null;
+const NIVEL = -18, dB = x => 20 * Math.log10(Math.max(x, 1e-6));
+function abreVoz(s) {
+  cierraVoz(); const C = window.AudioContext; if (!C || !s.getAudioTracks().length) return;
+  try {
+    const x = new C(), src = x.createMediaStreamSource(s), mide = x.createAnalyser(), sube = x.createGain(), tope = x.createDynamicsCompressor(), sale = x.createMediaStreamDestination();
+    mide.fftSize = 4096; sube.gain.value = 10 ** ((st.gan ?? 12) / 20);
+    tope.threshold.value = -8; tope.knee.value = 4; tope.ratio.value = 20; tope.attack.value = .002; tope.release.value = .12;
+    // El compresor del navegador suma volumen por su cuenta; se descuenta para que nunca pase de 0 dB.
+    const baja = x.createGain(); baja.gain.value = .75;
+    src.connect(mide); src.connect(sube); sube.connect(tope); tope.connect(baja); baja.connect(sale);
+    const v = voz = { x, pista: sale.stream.getAudioTracks()[0], pico: -90, nivel: null }, m = new Float32Array(mide.fftSize);
+    v.reloj = setInterval(() => {
+      if (x.state !== 'running') return void x.resume?.().catch(() => {});
+      mide.getFloatTimeDomainData(m); let e = 0; for (const a of m) e += a * a; const n = dB(Math.sqrt(e / m.length));
+      v.pico = Math.max(n, v.pico - .3);
+      // Solo cuenta lo que parece voz: ni el silencio ni el ruido del ambiente cambian el volumen.
+      if (n < -56 || n < v.pico - 16) return;
+      v.nivel = v.nivel == null ? n : v.nivel + (n - v.nivel) * .06;
+      const g = st.gan ?? 12, q = Math.min(26, Math.max(0, NIVEL - v.nivel)); st.gan = g + Math.max(-.6, Math.min(.4, q - g));
+      sube.gain.setTargetAtTime(10 ** (st.gan / 20), x.currentTime, .15);
+    }, 100);
+    x.resume?.().catch(() => {});
+  } catch { cierraVoz(); }
+}
+function cierraVoz() { if (!voz) return; clearInterval(voz.reloj); voz.x.close?.().catch(() => {}); voz = null; }
+// Para grabar: la imagen de la cámara con la voz nivelada. Si el nivelador no está andando, va el micrófono directo.
+const paraGrabar = () => voz?.x.state === 'running' ? new MediaStream([...stream.getVideoTracks(), voz.pista]) : stream;
+const sesion = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch {} };
+
+/* Revisa que la imagen llegue hasta el final: Safari a veces deja de guardarla y el audio sigue. */
+function imagenHasta(blob, dur) {
+  return new Promise(ok => {
+    const v = document.createElement('video'), u = URL.createObjectURL(blob); let fin = false;
+    const sale = x => { if (fin) return; fin = true; clearTimeout(t); v.removeAttribute('src'); v.load(); URL.revokeObjectURL(u); ok(x); }, t = setTimeout(() => sale(null), 8000);
+    if (!v.requestVideoFrameCallback) return sale(null);
+    v.muted = true; v.playsInline = true; v.preload = 'auto'; v.onerror = () => sale(null);
+    v.onloadeddata = () => { v.onloadeddata = null; const meta = Math.max(0, dur - 1); v.onseeked = () => { v.requestVideoFrameCallback((_, m) => sale(m.mediaTime)); v.play().catch(() => {}); }; v.currentTime = meta; };
+    v.src = u; v.load();
+  });
+}
+
 /* ---------- Cámara ---------- */
 let fr = 0, stream, mr, busy = false, t0, tick, camRun = 0, wake;
 const recording = () => mr?.state === 'recording';
 async function openCam() {
-  const run = ++camRun; fr = 0; stopStream(); $('msg').hidden = true; drawCam();
+  const run = ++camRun; fr = 0; sesion('auto'); stopStream(); $('msg').hidden = true; drawCam();
   if (!navigator.mediaDevices?.getUserMedia) return camError('La cámara necesita que la página se abra con https o en localhost.');
   if (!window.MediaRecorder) return camError('Este navegador no puede grabar video. Probá con Safari o Chrome actualizado.');
   const [w, h] = st.res === 2160 ? [3840, 2160] : [1920, 1080];
@@ -1060,7 +1104,7 @@ async function openCam() {
     // Primero exige la calidad elegida; si la cámara no puede, acepta la más cercana.
     let s; try { s = await pide(true); } catch (e) { if (e.name !== 'OverconstrainedError') throw e; s = await pide(false); }
     if (run !== camRun) return s.getTracks().forEach(t => t.stop());
-    stream = s; $('view').srcObject = s; $('view').play().catch(() => {});
+    stream = s; abreVoz(s); $('view').srcObject = s; $('view').play().catch(() => {});
     s.getVideoTracks()[0].onended = () => { if (stream === s) { stopRec(); camError('Se cortó la cámara.'); } };
     drawCam();
     try { wake = await navigator.wakeLock?.request('screen'); } catch {}
@@ -1072,7 +1116,7 @@ async function openCam() {
   }
 }
 function camError(m) { $('msgT').textContent = m; $('msg').hidden = false; drawCam(); }
-function stopStream() { stream?.getTracks().forEach(t => { t.onended = null; t.stop(); }); stream = null; }
+function stopStream() { cierraVoz(); stream?.getTracks().forEach(t => { t.onended = null; t.stop(); }); stream = null; }
 function closeCam() { camRun++; stopStream(); $('view').srcObject = null; wake?.release().catch(() => {}); wake = null; }
 
 // st.pos va de 0 (arriba, pegado a la camara) a 1 (abajo, sobre los controles).
@@ -1169,7 +1213,9 @@ function startRec() {
   const c = stream.getVideoTracks()[0].getSettings();
   fr = 0; if (larga) marcas = [[0, tramo.scenes[0].text]];
   const rate = megas(Math.min(c.width, c.height), larga) * 1e6 * (c.frameRate > 40 ? 1.5 : 1);
-  try { mr = new MediaRecorder(stream, { ...(mime && { mimeType: mime }), videoBitsPerSecond: rate, audioBitsPerSecond: 192000 }); mr.start(); }
+  try { mr = new MediaRecorder(paraGrabar(), { ...(mime && { mimeType: mime }), videoBitsPerSecond: rate, audioBitsPerSecond: 192000 });
+    // De a un segundo: si se pide todo al final, Safari congela la imagen a los 13-16 segundos (WebKit 315091).
+    mr.start(1000); }
   catch { mr = null; return toast('No se pudo empezar a grabar'); }
   const me = mr;
   me.ondataavailable = e => e.data.size && chunks.push(e.data);
@@ -1186,7 +1232,9 @@ function startRec() {
       try { await store('readwrite', o => o.put(t)); }
       catch { toast('Sin espacio para guardar: descargá las tomas antes de cerrar'); }
     } else toast('Toma muy corta, no se guardó');
-    busy = false; fr = 0; if ($('cam').hidden) return;
+    busy = false; fr = 0; save();
+    if (dur > 10 && blob.size) imagenHasta(blob, dur).then(h => { if (h != null && h < dur - 3 && !recording()) pregunta('La imagen se cortó', [`En esta toma de ${dura(dur)} la imagen llega hasta ${dura(h)}. El audio está completo.`, 'Conviene repetirla. Si vuelve a pasar, probá con 1080p a 30 FPS.'], [['Entendido']]); });
+    if ($('cam').hidden) return;
     if (sigue && !giro && !document.hidden) avanza(); else drawCam();
   };
   t0 = performance.now(); $('rec').textContent = '0';
@@ -1312,7 +1360,7 @@ function play(q) {
     purl = URL.createObjectURL(t.blob); v.src = purl; v.ontimeupdate = m ? pone : null; pone();
     v.play().catch(() => { v.controls = true; });
   };
-  v.controls = false; v.onended = go; $('player').hidden = false; go();
+  sesion('playback'); v.controls = false; v.onended = go; $('player').hidden = false; go();
 }
 function closeP() { const v = $('player').querySelector('video'); v.onended = null; v.pause(); v.removeAttribute('src'); v.load(); $('player').hidden = true; }
 $('closeP').onclick = closeP; $('playAll').onclick = () => play(chosen(cur()));
