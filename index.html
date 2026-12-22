@@ -213,6 +213,10 @@ dialog p{margin:0;padding:8px 14px 10px 12px;font-size:13px;line-height:1.35;dis
 .h #tele.pegado{right:auto;border-radius:0 24px 24px 0}.h.der #tele.pegado{border-radius:24px 0 0 24px}
 .h #grip{position:absolute;margin:0;width:5px;height:40px;top:calc(50% - 20px);right:8px}.h.der #grip{right:auto;left:8px}
 .h #where small{max-width:100%}
+/* Sin cortes: un solo video; se pasa de frase tocando la pantalla. */
+#sigT{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:10px;line-height:1.25;color:var(--gris);text-wrap:balance}
+.corrido.recording .trans .icon{opacity:1;pointer-events:auto}.corrido.recording .trans .icon:disabled{opacity:.3}
+.partes+#modoT{margin:-6px 0 16px;font-size:14px}
 #msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:var(--fondo)}
 #msg p{color:var(--tinta);margin-bottom:16px}
 
@@ -270,7 +274,7 @@ dialog p{margin:0;padding:8px 14px 10px 12px;font-size:13px;line-height:1.35;dis
   <input id="titulo" aria-label="Nombre del ad" autocomplete="off" enterkeyhint="done">
   <p id="adInfo"></p>
   <div class="tabs" role="tablist"><button role="tab" data-tab="frases">Frases</button><button role="tab" data-tab="guion">Guion entero</button><button role="tab" data-tab="tomas">Tomas</button></div>
-  <section id="tFrases"><details id="notasAd"></details><ol id="list"></ol><button class="btn small" id="mas">Agregar frase</button></section>
+  <section id="tFrases"><div class="partes" role="group" aria-label="Cómo grabar"><button data-modo="">Por frases</button><button data-modo="partes">Por partes</button><button data-modo="todo">Todo seguido</button></div><p id="modoT"></p><details id="notasAd"></details><ol id="list"></ol><button class="btn small" id="mas">Agregar frase</button></section>
   <section id="tGuion"><p>Cada renglón es una frase. Los títulos (Hook 1:, Body:, CTA:), los renglones con Nota: y lo que va entre [corchetes] no se leen en cámara.</p><textarea id="full" class="caja" aria-label="Guion entero"></textarea></section>
   <section id="tTomas"><p id="comoG"></p><div class="chips"><button id="playAll">Ver todo</button><button id="zip">Descargar ZIP</button></div><ol id="cList"></ol><button class="btn small borra" id="aLimpia">Borrar las tomas de este ad</button></section>
   <div class="bar"><div id="bEdit"><button class="btn main" id="go"></button></div><div id="bTomas"><button class="btn main" id="share"></button></div></div>
@@ -283,7 +287,7 @@ dialog p{margin:0;padding:8px 14px 10px 12px;font-size:13px;line-height:1.35;dis
     <div><button class="icon" id="back" aria-label="Volver al guion"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="where"></span><button class="icon" id="toClips" aria-label="Ver las tomas"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h13"/></svg></button></div>
     <div id="prog"></div>
   </div>
-  <div id="tele"><span id="guiaT">Decila en voz alta y grabá cuando la repita</span><span id="notaT"></span><span id="lineT"></span><i id="grip"></i></div>
+  <div id="tele"><span id="guiaT">Decila en voz alta y grabá cuando la repita</span><span id="notaT"></span><span id="lineT"></span><span id="sigT"></span><i id="grip"></i></div>
   <div id="cbot">
     <div class="tools">
       <button id="pos"></button>
@@ -337,14 +341,30 @@ const store = async (mode, fn) => {
 const takesOf = s => [...takes.values()].filter(t => t.scene === s.id).sort((a, b) => a.ts - b.ts);
 const pick = s => takes.get(s.pick) || takesOf(s).at(-1);
 async function dropTake(id) { takes.delete(id); await store('readwrite', o => o.delete(id)); }
-async function dropAd(a) { for (const s of a.scenes) for (const t of takesOf(s)) await dropTake(t.id); st.ads = st.ads.filter(o => o !== a); save(); }
-const chosen = a => a.scenes.map((s, i) => ({ s, i, t: pick(s) })).filter(o => o.t).map(o => ({ a, ...o }));
+// Un ad se graba por frases (un clip cada una) o sin cortes: 'partes' (un video por hook, body o CTA) o 'todo' (cada hook seguido del resto).
+// Cada video sin cortes es un tramo: varias frases y un solo lugar (u) donde se guardan sus tomas.
+function tramos(a) {
+  const R = []; a.scenes.forEach((s, i) => { if (!i || a.scenes[i - 1].sec !== s.sec) { const k = secDe(a, s); R.push({ tipo: k?.tipo, name: k?.name || '', scenes: [] }); } R.at(-1).scenes.push(s); });
+  const H = R.filter(t => t.tipo === 'Hook'), resto = R.filter(t => t.tipo !== 'Hook');
+  const une = l => ({ name: l.map(t => t.name).filter(Boolean).join(' + '), scenes: l.flatMap(t => t.scenes) });
+  const T = a.modo === 'partes' ? R : H.length > 1 ? H.map(h => une([h, ...resto])) : [une(R)], veces = {};
+  a.largas ||= {};
+  for (const t of T) { const k = a.modo + ':' + t.name, n = veces[k] = (veces[k] || 0) + 1; t.u = a.largas[k + '#' + n] ||= { id: uid() }; }
+  return T;
+}
+const partes = a => a.modo ? tramos(a).map(t => t.u) : a.scenes, grabables = a => [...a.scenes, ...Object.values(a.largas || {})];
+const unidad = a => partes(a)[a.at] || partes(a)[a.at = 0], tramoDe = (a, u) => a.modo && tramos(a).find(t => t.u === u);
+const textoDe = (a, s) => (tramoDe(a, s)?.scenes || [s]).map(x => x.text).join(' ');
+const ponModo = (a, m) => { a.modo = m; a.at = 0; save(); };
+const primeraFalta = a => partes(a).findIndex(s => !lista(s));
+async function dropAd(a) { for (const s of grabables(a)) for (const t of takesOf(s)) await dropTake(t.id); st.ads = st.ads.filter(o => o !== a); save(); }
+const chosen = a => partes(a).map((s, i) => ({ s, i, t: pick(s) })).filter(o => o.t).map(o => ({ a, ...o }));
 const secs = a => chosen(a).reduce((n, o) => n + o.t.dur, 0);
 // Un ad cuenta como grabado cuando tiene todas sus frases, o cuando se marca a mano.
 // s.ok recuerda qué toma ya se guardó afuera de Rec: aunque después se borre, la frase sigue contando como grabada.
-const lista = s => !!(pick(s) || s.ok), listas = a => a.scenes.filter(lista).length;
-const hecho = a => a.hecho ?? listas(a) === a.scenes.length;
-const porGuardar = o => o.s.ok !== o.t.id, guardado = a => a.scenes.every(s => s.ok) && !chosen(a).some(porGuardar);
+const lista = s => !!(pick(s) || s.ok), listas = a => partes(a).filter(lista).length;
+const hecho = a => a.hecho ?? listas(a) === partes(a).length;
+const porGuardar = o => o.s.ok !== o.t.id, guardado = a => partes(a).every(s => s.ok) && !chosen(a).some(porGuardar);
 const laTanda = id => st.tandas.find(t => t.id === id);
 const dura = n => { n = Math.round(n); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); };
 
@@ -399,7 +419,7 @@ function pinta(barras) {
 }
 function tira(a) {
   const d = el('div', 'tira'), b = [];
-  for (const s of a.scenes) { const t = pick(s) || (s.ok && { dur: 1 }), i = el('i', t ? 'si' : ''); if (t) { i.style.setProperty('--d', Math.max(1, t.dur).toFixed(1)); b.push([i, Math.max(1, t.dur)]); } d.append(i); }
+  for (const s of partes(a)) { const t = pick(s) || (s.ok && { dur: 1 }), i = el('i', t ? 'si' : ''); if (t) { i.style.setProperty('--d', Math.max(1, t.dur).toFixed(1)); b.push([i, Math.max(1, t.dur)]); } d.append(i); }
   pinta(b);
   return d;
 }
@@ -427,7 +447,7 @@ function drawAds() {
 function filaAd(a) {
   const c = chosen(a).length, li = el('li', abierto === a.id ? 'abierto' : ''), b = el('button', 'ad'), m = el('span', 'meta');
   b.setAttribute('aria-expanded', abierto === a.id);
-  m.append(el('span', '', `${a.tanda && !$('tanda').hidden ? '' : fecha(a.ts) + ' · '}${guardado(a) ? 'Guardado' : hecho(a) ? 'Grabado' : listas(a) + ' de ' + a.scenes.length + ' frases'}`), el('b', '', c ? dura(secs(a)) : ''));
+  m.append(el('span', '', `${a.tanda && !$('tanda').hidden ? '' : fecha(a.ts) + ' · '}${guardado(a) ? 'Guardado' : hecho(a) ? 'Grabado' : listas(a) + ' de ' + (a.modo ? cuantas(partes(a).length, 'video', 'videos') : a.scenes.length + ' frases')}`), el('b', '', c ? dura(secs(a)) : ''));
   b.append(el('strong', '', a.title || 'Sin nombre'), m, tira(a));
   b.onclick = () => { abierto = abierto === a.id ? null : a.id; $('tanda').hidden ? drawAds() : drawTanda(); };
   li.append(b);
@@ -451,7 +471,7 @@ function ordenados(t) {
   return t.modo === 'mio' ? L.sort((a, b) => p(a) - p(b)) : L;
 }
 // Frases que tocan, ad por ad en el orden elegido; se puede grabar solo una parte (todos los CTA juntos, por ejemplo).
-const armaCola = t => ordenados(t).filter(a => !hecho(a)).flatMap(a => a.scenes.filter(s => !st.parte || secDe(a, s)?.tipo === st.parte).map(s => ({ a, s })));
+const armaCola = t => ordenados(t).filter(a => !hecho(a)).flatMap(a => partes(a).filter(s => !st.parte || (a.modo ? tramoDe(a, s) : secDe(a, s))?.tipo === st.parte).map(s => ({ a, s })));
 function drawTanda() {
   const t = laTanda(st.tanda), L = t ? ordenados(t) : []; if (!L.length) return show('home');
   const q = armaCola(t), faltan = q.filter(o => !lista(o.s)).length, n = L.filter(hecho).length;
@@ -461,7 +481,7 @@ function drawTanda() {
   document.querySelectorAll('[data-parte]').forEach(b => b.setAttribute('aria-pressed', b.dataset.parte === st.parte));
   $('tGo').disabled = !faltan;
   const clips = L.flatMap(chosen), p = clips.filter(porGuardar).length;
-  $('tGo').textContent = faltan ? `Grabar ${faltan} ${faltan === 1 ? 'frase' : 'frases'}` : p ? '' : 'No queda nada por grabar';
+  $('tGo').textContent = faltan ? `Grabar ${q.some(o => o.a.modo) ? cuantas(faltan, 'video', 'videos') : cuantas(faltan, 'frase', 'frases')}` : p ? '' : 'No queda nada por grabar';
   $('tGo').hidden = !faltan && !!p; $('tGuarda').hidden = !p; $('tGuarda').classList.toggle('main', !faltan);
   $('tGuarda').textContent = faltan ? `Guardar ${p} ${p === 1 ? 'clip' : 'clips'}` : rotulo(p); $('tLimpia').hidden = !clips.length;
   $('tLista').replaceChildren(...L.map(a => {
@@ -502,7 +522,7 @@ $('tituloT').oninput = () => { laTanda(st.tanda).name = $('tituloT').value; save
 $('tituloT').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 $('tituloT').onblur = () => { const t = laTanda(st.tanda); if (t && !t.name.trim()) { t.name = 'Tanda'; $('tituloT').value = t.name; save(); } };
 $('tGuarda').onclick = () => guarda(ordenados(laTanda(st.tanda)).flatMap(chosen), redibuja, laTanda(st.tanda).name);
-$('tLimpia').onclick = () => preguntaBorrar(deTanda(laTanda(st.tanda)).flatMap(a => a.scenes.flatMap(takesOf)), redibuja);
+$('tLimpia').onclick = () => preguntaBorrar(deTanda(laTanda(st.tanda)).flatMap(a => grabables(a).flatMap(takesOf)), redibuja);
 $('tBorrar').onclick = () => {
   const L = deTanda(laTanda(st.tanda)), ya = Date.now(); if (!confirm(`¿Eliminar la tanda con sus ${L.length} ads? Quedan 30 días en Eliminados.`)) return;
   L.forEach(a => a.del = ya); save(); show('home');
@@ -511,7 +531,7 @@ $('tGo').onclick = () => {
   const q = armaCola(laTanda(st.tanda)), o = q.find(o => !lista(o.s)); if (!o) return;
   va(o); show('cam'); cola = q.map(({ a, s }) => [a.id, s.id]); drawCam();
 };
-const va = ({ a, s }) => { st.cur = a.id; a.at = a.scenes.indexOf(s); save(); };
+const va = ({ a, s }) => { st.cur = a.id; a.at = Math.max(0, partes(a).indexOf(s)); fr = 0; save(); };
 
 function acciones(a, c) {
   const d = el('div', 'acc'), bt = (t, f, cls = '') => { const b = el('button', 'btn small ' + cls, t); b.onclick = f; d.append(b); return b; };
@@ -522,12 +542,12 @@ function acciones(a, c) {
     return d;
   }
   const falta = hecho(a) && chosen(a).filter(porGuardar).length; if (falta) bt(rotulo(falta), () => guarda(chosen(a), redibuja), 'main');
-  bt(listas(a) === a.scenes.length ? 'Abrir cámara' : listas(a) ? 'Seguir grabando' : 'Grabar', () => { const i = a.scenes.findIndex(s => !lista(s)); if (i >= 0) a.at = i; abrir('cam'); }, falta ? '' : 'main');
+  bt(listas(a) === partes(a).length ? 'Abrir cámara' : listas(a) ? 'Seguir grabando' : 'Grabar', () => { const i = primeraFalta(a); if (i >= 0) a.at = i; abrir('cam'); }, falta ? '' : 'main');
   if (c) bt('Ver todo', () => play(chosen(a)));
   bt('Guion', () => abrir('ad', 'frases'));
   if (c) bt('Tomas', () => abrir('ad', 'tomas'));
   bt(hecho(a) ? 'Marcar pendiente' : 'Marcar grabado', () => { a.hecho = !hecho(a); save(); redibuja(); });
-  bt('Duplicar', () => { const n = newAd({ title: corto(a.title) + ' (copia)', nota: a.nota, secs: (a.secs || []).map(k => ({ ...k })), scenes: a.scenes.map(({ pick, ok, ...s }) => ({ ...s, id: uid() })) }); save(); abierto = n.id; if (a.tanda) { n.tanda = a.tanda; n.n = a.n + .5; save(); } redibuja(); toast('Se copió el guion, sin las tomas'); });
+  bt('Duplicar', () => { const n = newAd({ modo: a.modo || '', title: corto(a.title) + ' (copia)', nota: a.nota, secs: (a.secs || []).map(k => ({ ...k })), scenes: a.scenes.map(({ pick, ok, ...s }) => ({ ...s, id: uid() })) }); save(); abierto = n.id; if (a.tanda) { n.tanda = a.tanda; n.n = a.n + .5; save(); } redibuja(); toast('Se copió el guion, sin las tomas'); });
   bt('Eliminar', () => { a.del = Date.now(); abierto = null; save(); redibuja(); toast('Está en Eliminados por 30 días'); });
   return d;
 }
@@ -553,13 +573,13 @@ async function borraTomas(l, listo) {
   try { await store('readwrite', o => l.map(t => o.delete(t.id)).at(-1)); }
   catch { return toast('No se pudieron borrar las tomas'); }
   l.forEach(t => takes.delete(t.id));
-  for (const a of st.ads) for (const s of a.scenes) if (s.pick && !takes.has(s.pick)) delete s.pick;
+  for (const a of st.ads) for (const s of grabables(a)) if (s.pick && !takes.has(s.pick)) delete s.pick;
   save(); listo(); toast(l.length === 1 ? 'Se borró la toma' : `Se borraron ${l.length} tomas`);
 }
 function preguntaBorrar(l, listo) {
   if (!l.length) return;
   const ids = new Set(l.map(t => t.id)), sin = st.ads.filter(a => !a.del).flatMap(chosen).filter(o => ids.has(o.t.id) && porGuardar(o)).length;
-  const ads = st.ads.filter(a => a.scenes.some(s => takesOf(s).some(t => ids.has(t.id)))).length;
+  const ads = st.ads.filter(a => grabables(a).some(s => takesOf(s).some(t => ids.has(t.id)))).length;
   pregunta(l.length === 1 ? '¿Borrar la toma?' : `¿Borrar las ${l.length} tomas?`, [
     sin && [sin === 1 ? 'Hay 1 clip que todavía no guardaste.' : `Hay ${sin} clips que todavía no guardaste.`],
     `${ads > 1 ? `Son de ${ads} ads. ` : ''}Los guiones quedan. Esto no se puede deshacer.`
@@ -820,16 +840,29 @@ function drawAd() {
   const a = cur(), c = chosen(a), n = a.scenes.length;
   if (a.draft != null) tab = 'guion';
   $('titulo').value = a.title;
-  $('adInfo').textContent = `${listas(a)} de ${n} ${n === 1 ? 'frase grabada' : 'frases grabadas'}` + (c.length ? ` · ${dura(secs(a))}` : '') + (guardado(a) ? ' · Guardado' : '');
+  $('adInfo').textContent = (a.modo ? `${listas(a)} de ${cuantas(partes(a).length, 'video grabado', 'videos grabados')}` : `${listas(a)} de ${n} ${n === 1 ? 'frase grabada' : 'frases grabadas'}`) + (c.length ? ` · ${dura(secs(a))}` : '') + (guardado(a) ? ' · Guardado' : '');
   document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
   $('tFrases').hidden = tab !== 'frases'; $('tGuion').hidden = tab !== 'guion'; $('tTomas').hidden = tab !== 'tomas';
   $('bEdit').hidden = tab === 'tomas'; $('bTomas').hidden = tab !== 'tomas';
-  $('go').textContent = listas(a) && listas(a) < n ? 'Seguir grabando' : listas(a) ? 'Abrir cámara' : 'Grabar';
+  $('go').textContent = listas(a) && listas(a) < partes(a).length ? 'Seguir grabando' : listas(a) ? 'Abrir cámara' : 'Grabar';
+  document.querySelectorAll('[data-modo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === (a.modo || '')));
+  $('modoT').textContent = explica(a);
   if (tab === 'frases') drawFrases();
   if (tab === 'guion') { $('full').value = a.draft ?? escribirGuion(a); grow($('full')); }
   if (tab === 'tomas') drawClips();
 }
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { if (b.dataset.tab !== tab && commitFull()) { tab = b.dataset.tab; drawAd(); } });
+function explica(a) {
+  if (!a.modo) return 'Un clip corto por cada frase.';
+  const T = tramos(a), n = T.map(t => t.name).filter(Boolean), y = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' y ' + l.at(-1);
+  const cuales = T.length > 1 ? `${T.length} videos sin cortes${n.length === T.length && T.length < 7 ? ': ' + y(n) : ''}.` : 'Un solo video sin cortes.';
+  return cuales + ' Tocás la pantalla para pasar de frase.';
+}
+document.querySelectorAll('[data-modo]').forEach(b => b.onclick = () => {
+  const a = cur(), m = b.dataset.modo; ponModo(a, m); drawAd();
+  const otros = st.ads.filter(x => a.tanda && x.tanda === a.tanda && !x.del && (x.modo || '') !== m);
+  if (otros.length) toast('Cambió solo este ad', 'Usar en toda la tanda', () => { otros.forEach(x => ponModo(x, m)); toast('Listo, toda la tanda se graba así'); });
+});
 $('titulo').oninput = () => { cur().title = $('titulo').value; save(); };
 $('titulo').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 $('titulo').onblur = () => { const a = cur(); if (a && !a.title.trim()) { a.title = corto(a.scenes[0].text) || 'Sin nombre'; $('titulo').value = a.title; save(); } };
@@ -934,7 +967,7 @@ $('go').onclick = () => {
   if (!commitFull()) return;
   const a = cur(); a.scenes = a.scenes.filter(s => s.text.trim() || takesOf(s).length);
   if (!a.scenes.length) { a.scenes = [{ id: uid(), text: '' }]; save(); drawAd(); return toast('Escribí al menos una frase'); }
-  const i = a.scenes.findIndex(s => !lista(s)); a.at = i < 0 ? 0 : i; save(); show('cam');
+  const i = primeraFalta(a); a.at = i < 0 ? 0 : i; save(); show('cam');
 };
 // El guion viaja en el # del link: no pasa por ningún servidor.
 $('link').onclick = async () => {
@@ -980,6 +1013,7 @@ const GUIA = [
     ['Aa', 'Tamaño del texto', 'Chico, mediano o grande.'],
     [$('eye').innerHTML, 'Fondo del texto', 'Lo saca para ver mejor el encuadre.'],
     ['4K<br>60', 'Calidad', 'Elegí entre 1080p y 4K, a 30 o 60 FPS. Te muestra lo que la cámara está dando.'],
+    [ico('<rect x="2" y="8" width="20" height="8" rx="4"/>'), 'Sin cortes', 'Para contar una historia. En cada ad elegís “Por partes” o “Todo seguido”, y pasás de frase tocando la pantalla.'],
     ['AUTO', 'Pasar sola', 'Al cortar, va directo a la próxima frase sin grabar.'],
     [$('flip').innerHTML, 'Cámara trasera', 'Para grabar a otra persona: leés la frase en voz alta, tocás grabar y la repite.'],
     [ico('<rect x="2.5" y="6" width="19" height="12" rx="3"/>'), 'Horizontal', 'Girá el celular y los controles se acomodan. El texto queda del lado de la cámara.']]) +
@@ -1011,10 +1045,10 @@ $('gSalta').onclick = cierraGuia; $('gAtras').onclick = () => { paso--; drawGuia
 $('gSigue').onclick = () => { if (paso === GUIA.length - 1) return cierraGuia(); paso++; drawGuia(true); };
 
 /* ---------- Cámara ---------- */
-let stream, mr, busy = false, t0, tick, camRun = 0, wake;
+let fr = 0, stream, mr, busy = false, t0, tick, camRun = 0, wake;
 const recording = () => mr?.state === 'recording';
 async function openCam() {
-  const run = ++camRun; stopStream(); $('msg').hidden = true; drawCam();
+  const run = ++camRun; fr = 0; stopStream(); $('msg').hidden = true; drawCam();
   if (!navigator.mediaDevices?.getUserMedia) return camError('La cámara necesita que la página se abra con https o en localhost.');
   if (!window.MediaRecorder) return camError('Este navegador no puede grabar video. Probá con Safari o Chrome actualizado.');
   const [w, h] = st.res === 2160 ? [3840, 2160] : [1920, 1080];
@@ -1044,6 +1078,7 @@ function closeCam() { camRun++; stopStream(); $('view').srcObject = null; wake?.
 // st.pos va de 0 (arriba, pegado a la camara) a 1 (abajo, sobre los controles).
 const POS = [[0, 'Arriba', 'M5 5h14v4H5z'], [.5, 'Centro', 'M5 10h14v4H5z'], [1, 'Abajo', 'M5 15h14v4H5z']], SIZES = [[22, 'S'], [30, 'M'], [40, 'L']];
 const riel = () => { const a = $('ctop').offsetHeight, b = $('cam').clientHeight - $('cbot').offsetHeight; return [a, Math.max(1, b - a - $('tele').offsetHeight - 12)]; };
+const letra = z => { $('lineT').style.fontSize = z + 'px'; $('sigT').style.fontSize = Math.max(13, Math.round(z * .62)) + 'px'; };
 // En horizontal, st.pos va del lado del lente (0) al de los controles (1).
 const apaisado = matchMedia('(orientation:landscape)'), horizontal = () => apaisado.matches && innerHeight < 560;
 const aDerecha = () => [-90, 270].includes(window.orientation ?? screen.orientation?.angle);
@@ -1059,7 +1094,7 @@ function drawTeleH() {
   Object.assign(T.style, { height: '', width: (peg ? m.w + m.seg : m.an) + 'px', paddingLeft: '', paddingRight: '', paddingTop: peg ? cab + 6 + 'px' : '', paddingBottom: peg ? 'calc(12px + var(--sb))' : '', left: (peg ? m.der ? m.W - m.w - m.seg : 0 : m.x(st.pos)) + 'px' });
   if (peg) T.style['padding' + lado] = 16 + m.seg + 'px';
   const max = peg ? H : H - cab - 16;
-  do $('lineT').style.fontSize = z + 'px'; while (T.offsetHeight > max && --z > 12);
+  do letra(z); while (T.offsetHeight > max && --z > 12);
   T.style.top = peg ? '0px' : cab + Math.max(0, H - cab - T.offsetHeight) / 2 + 'px'; if (peg) T.style.height = '100%';
 }
 function drawTele() {
@@ -1075,13 +1110,13 @@ function drawTeleV() {
   const T = $('tele'), max = $('cam').clientHeight * .36; let z = SIZES[st.size][0];
   T.style.cssText = $('ctop').style.cssText = '';
   const cab = $('ctop').offsetHeight; T.style.paddingTop = st.pos ? '' : cab + 10 + 'px';
-  do $('lineT').style.fontSize = z + 'px'; while (T.offsetHeight - (st.pos ? 0 : cab) > max && --z > 13);
+  do letra(z); while (T.offsetHeight - (st.pos ? 0 : cab) > max && --z > 13);
   const [a, r] = riel(); T.style.top = st.pos ? a + st.pos * r + 'px' : '0px';
 }
 $('pos').onclick = () => { const i = POS.findIndex(o => o[0] > st.pos + .01); st.pos = i < 0 ? 0 : POS[i][0]; save(); drawTele(); };
 $('size').onclick = () => { st.size = (st.size + 1) % 3; save(); drawTele(); };
 let drag;
-$('tele').onpointerdown = e => { if (e.button) return; $('tele').setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, pos: st.pos, top: st.pos ? $('tele').offsetTop : $('ctop').offsetHeight }; };
+$('tele').onpointerdown = e => { arrastro = false; if (e.button) return; $('tele').setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, pos: st.pos, top: st.pos ? $('tele').offsetTop : $('ctop').offsetHeight }; };
 $('tele').onpointermove = e => {
   const hz = horizontal(); if (!drag || (!drag.on && Math.abs(hz ? e.clientX - drag.x : e.clientY - drag.y) < 5)) return;
   if (hz) {
@@ -1092,20 +1127,22 @@ $('tele').onpointermove = e => {
   const [a, r] = riel(); st.pos = Math.min(1, Math.max(0, (drag.top + e.clientY - drag.y - a) / r)); $('tele').style.top = a + st.pos * r + 'px';
 };
 $('tele').onpointerup = $('tele').onpointercancel = () => {
-  if (drag?.on) { for (const [p] of POS) if (Math.abs(st.pos - p) < .07) st.pos = p; $('tele').classList.remove('mueve'); save(); drawTele(); }
+  if (drag?.on) { arrastro = true; setTimeout(() => arrastro = false, 60); for (const [p] of POS) if (Math.abs(st.pos - p) < .07) st.pos = p; $('tele').classList.remove('mueve'); save(); drawTele(); }
   drag = null;
 };
 function drawCam() {
-  const A = cur(), s = A.scenes[A.at], n = takesOf(s).length, on = recording();
+  const A = cur(), u = unidad(A), tr = tramoDe(A, u), F = tr ? tr.scenes : A.scenes, iF = tr ? fr = Math.min(fr, F.length - 1) : A.at, s = F[iF], n = takesOf(u).length, on = recording(), sig = tr && F[iF + 1];
+  $('cam').classList.toggle('corrido', !!tr);
+  $('sigT').hidden = !tr; $('sigT').textContent = sig ? sig.text : on ? 'Última frase. Al terminar, tocá el botón para cortar.' : '';
   const k = secDe(A, s), avisos = [k?.nota, s.note].filter(Boolean).join('\n');
   $('notaT').textContent = avisos; $('notaT').hidden = !avisos;
-  const pc = cola ? cola.findIndex(c => c[0] === A.id && c[1] === s.id) : -1;
-  $('where').textContent = `${k ? k.name + ' · ' : 'Frase '}${pc < 0 ? A.at + 1 : pc + 1}/${pc < 0 ? A.scenes.length : cola.length}` + (n ? ` · ${n} ${n === 1 ? 'toma' : 'tomas'}` : '');
-  if (cola) $('where').prepend(el('small', '', A.title));
+  const pc = cola ? cola.findIndex(c => c[0] === A.id && c[1] === u.id) : -1;
+  $('where').textContent = `${k ? k.name + ' · ' : 'Frase '}${pc < 0 || tr ? iF + 1 : pc + 1}/${pc < 0 || tr ? F.length : cola.length}` + (n ? ` · ${n} ${n === 1 ? 'toma' : 'tomas'}` : '');
+  const arriba = [cola && A.title, tr && partes(A).length > 1 && tr.name !== k?.name && tr.name].filter(Boolean).join(' · '); if (arriba) $('where').prepend(el('small', '', arriba));
   $('lineT').textContent = s.text;
   $('cam').classList.toggle('recording', on); $('cam').classList.toggle('clean', !st.guides);
   $('view').classList.toggle('mirror', st.front);
-  $('prog').replaceChildren(...A.scenes.map((o, i) => el('i', (lista(o) ? 'si ' : '') + (i === A.at ? 'hoy ' : '') + (i && o.sec !== A.scenes[i - 1].sec ? 'corte' : ''))));
+  $('prog').replaceChildren(...F.map((o, i) => el('i', ((tr ? on && i < iF : lista(o)) ? 'si ' : '') + (i === iF ? 'hoy ' : '') + (i && o.sec !== F[i - 1].sec ? 'corte' : ''))));
   pinta([...$('prog').querySelectorAll('.si')].map(e => [e, 1]));
   $('eye').setAttribute('aria-pressed', st.guides);
   // Muestra lo que la cámara entrega de verdad, no lo que se pidió.
@@ -1114,18 +1151,24 @@ function drawCam() {
   $('cal').innerText = (side >= 2160 ? '4K' : side) + '\n' + Math.round(c.frameRate || st.fps) + ' FPS';
   $('auto').innerText = 'AUTO\n' + (auto ? 'SÍ' : 'NO'); $('auto').setAttribute('aria-pressed', auto);
   $('flip').setAttribute('aria-label', st.front ? 'Usar la cámara trasera, modo dictado' : 'Usar la cámara frontal');
-  $('guiaT').hidden = st.front || st.dictados > 3;
-  $('prev').disabled = on || busy || !vecina(-1); $('next').disabled = on || busy;
+  $('guiaT').textContent = tr ? 'Mientras grabás, tocá la pantalla para pasar de frase' : 'Decila en voz alta y grabá cuando la repita';
+  $('guiaT').hidden = tr ? on : st.front || st.dictados > 3;
+  const sinCorte = on && !!tr;
+  $('prev').disabled = sinCorte ? !iF : on || busy || !vecina(-1); $('next').disabled = sinCorte ? !sig : on || busy;
   $('rec').disabled = !on && (busy || !stream || !$('msg').hidden);
   $('rec').setAttribute('aria-label', on ? 'Cortar' : 'Grabar');
   if (!on) { $('rec').textContent = ''; $('rec').style.width = $('rec').style.height = ''; }
   drawTele();
 }
 const MIMES = ['video/mp4;codecs=avc1.640034,mp4a.40.2', 'video/mp4;codecs=avc1.640033,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
+// Un video largo va un poco más comprimido, para que se pueda guardar y mandar sin problemas.
+const megas = (lado, larga) => (lado >= 2160 ? 45 : 18) * (larga ? 2 / 3 : 1);
+let marcas = [], toque = 0;
 function startRec() {
-  const mime = MIMES.find(m => MediaRecorder.isTypeSupported(m)) || '', A = cur(), scene = A.scenes[A.at], chunks = [], atras = !st.front, hor = acostado(), poseIni = laPose(); let sigue = false; giro = false; horRec = $('view').videoWidth ? hor : null;
+  const mime = MIMES.find(m => MediaRecorder.isTypeSupported(m)) || '', A = cur(), scene = unidad(A), tramo = tramoDe(A, scene), larga = !!tramo, chunks = [], atras = !st.front, hor = acostado(), poseIni = laPose(); let sigue = false; giro = false; horRec = $('view').videoWidth ? hor : null;
   const c = stream.getVideoTracks()[0].getSettings();
-  const rate = (Math.min(c.width, c.height) >= 2160 ? 45e6 : 18e6) * (c.frameRate > 40 ? 1.5 : 1);
+  fr = 0; if (larga) marcas = [[0, tramo.scenes[0].text]];
+  const rate = megas(Math.min(c.width, c.height), larga) * 1e6 * (c.frameRate > 40 ? 1.5 : 1);
   try { mr = new MediaRecorder(stream, { ...(mime && { mimeType: mime }), videoBitsPerSecond: rate, audioBitsPerSecond: 192000 }); mr.start(); }
   catch { mr = null; return toast('No se pudo empezar a grabar'); }
   const me = mr;
@@ -1137,30 +1180,30 @@ function startRec() {
     if (!giro && (laPose() !== poseIni || (horRec != null && horRec !== acostado()))) cortaPorGiro();
     const dur = (performance.now() - t0) / 1000, type = (me.mimeType || mime || 'video/mp4').split(';')[0];
     const blob = new Blob(chunks, { type });
-    if (blob.size && dur >= .4) {
-      const t = { id: uid(), scene: scene.id, text: scene.text, blob, dur, hor, ts: Date.now() };
+    if (blob.size && dur >= .4 && grabables(A).includes(scene)) {
+      const t = { id: uid(), scene: scene.id, text: textoDe(A, scene), blob, dur, hor, ...(larga && { marcas }), ts: Date.now() };
       takes.set(t.id, t); scene.pick = t.id; if (A.hecho === false) delete A.hecho; if (atras) st.dictados++; A.ts = Date.now(); save(); sigue = atras ? st.autoT : st.autoF;
       try { await store('readwrite', o => o.put(t)); }
       catch { toast('Sin espacio para guardar: descargá las tomas antes de cerrar'); }
     } else toast('Toma muy corta, no se guardó');
-    busy = false; if ($('cam').hidden) return;
+    busy = false; fr = 0; if ($('cam').hidden) return;
     if (sigue && !giro && !document.hidden) avanza(); else drawCam();
   };
   t0 = performance.now(); $('rec').textContent = '0';
   tick = setInterval(() => {
     const t = (performance.now() - t0) / 1000;
-    $('rec').textContent = Math.floor(t);
+    $('rec').textContent = t < 60 ? Math.floor(t) : dura(Math.floor(t));
     // El punto se estira: rapido al principio, cada vez mas lento, sin salirse de la pantalla.
-    const hz = horizontal(), max = hz ? $('rec').parentNode.clientHeight : Math.min(innerWidth - 48, 420);
-    $('rec').style[hz ? 'height' : 'width'] = 76 + (max - 76) * (1 - Math.exp(-t / 5)) + 'px';
+    const hz = horizontal(), max = hz ? $('rec').parentNode.clientHeight - (larga ? 124 : 0) : Math.min(innerWidth - (larga ? 168 : 48), 420);
+    $('rec').style[hz ? 'height' : 'width'] = 76 + (max - 76) * (1 - Math.exp(-t / (larga ? 30 : 5))) + 'px';
   }, 200);
   drawCam();
 }
 function stopRec() { if (recording()) { busy = true; mr.stop(); drawCam(); } }
 // La frase vecina: dentro del ad, o en la cola cuando se graba una tanda.
 function vecina(d, falta) {
-  const A = cur(), s = A.scenes[A.at];
-  const L = cola ? cola.map(([i, j]) => { const a = st.ads.find(x => x.id === i); return { a, s: a.scenes.find(x => x.id === j) }; }) : A.scenes.map(s => ({ a: A, s }));
+  const A = cur(), s = unidad(A);
+  const L = cola ? cola.map(([i, j]) => { const a = st.ads.find(x => x.id === i); return { a, s: grabables(a).find(x => x.id === j) }; }) : partes(A).map(s => ({ a: A, s }));
   let i = L.findIndex(o => o.s === s) + d; while (falta && L[i] && lista(L[i].s)) i += d;
   return L[i];
 }
@@ -1169,7 +1212,13 @@ function pasa(o) {
   const otro = o.a !== cur(); va(o); drawCam(); if (otro) toast('Sigue: ' + o.a.title);
 }
 const avanza = () => pasa(vecina(1, true));
-const move = d => { if (recording() || busy) return; const o = vecina(d); if (o || d > 0) pasa(o); };
+function pasaFrase(d) {
+  const F = tramoDe(cur(), unidad(cur())).scenes, i = fr + d, ya = performance.now(); if (busy || !F[i] || ya - toque < 250) return;
+  toque = ya; fr = i; marcas.push([(ya - t0) / 1000, F[i].text]); drawCam();
+}
+let arrastro = false;
+$('cam').addEventListener('click', e => { if (recording() && cur().modo && !arrastro && !e.target.closest('button,#cbot')) pasaFrase(1); });
+const move = d => { if (recording() && cur().modo) return pasaFrase(d); if (recording() || busy) return; const o = vecina(d); if (o || d > 0) pasa(o); };
 $('rec').onclick = () => recording() ? stopRec() : startRec();
 $('prev').onclick = () => move(-1); $('next').onclick = () => move(1);
 $('back').onclick = () => busy || recording() || (cola ? show('tanda') : show('ad', 'frases')); $('toClips').onclick = () => busy || recording() || show('ad', 'tomas');
@@ -1184,7 +1233,7 @@ $('cal').onclick = () => {
   const pie = el('p'); pie.append(el('span', '', 'La cámara está dando'), el('span', '', c.width ? `${Math.min(c.width, c.height)}p · ${Math.round(c.frameRate)} FPS` : '-'));
   abreMenu('noche abajo', ...CALIDAD.map(([r, f, d]) => {
     const b = el('button'), t = el('span', '', `${r > 1080 ? '4K' : '1080p'} · ${f} FPS`), x = no(r, f);
-    t.append(el('small', '', x ? 'No disponible acá' : d)); b.append(t, el('b', '', `${Math.round((r > 1080 ? 45 : 18) * (f > 30 ? 1.5 : 1) * 60 / 8 / 10) * 10} MB/min`));
+    t.append(el('small', '', x ? 'No disponible acá' : d)); b.append(t, el('b', '', `${Math.round(megas(r, cur().modo) * (f > 30 ? 1.5 : 1) * 60 / 8 / 10) * 10} MB/min`));
     b.disabled = x; b.setAttribute('aria-current', st.res === r && st.fps === f);
     b.onclick = async () => {
       cierraMenu(); st.res = r; st.fps = f; save(); await openCam(); const n = stream?.getVideoTracks()[0].getSettings();
@@ -1218,7 +1267,7 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('keydown', e => {
   if ($('cam').hidden || e.repeat || $('menu').open) return;
-  if (e.key === 'ArrowRight') move(1); else if (e.key === 'ArrowLeft') move(-1);
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') move(1); else if (e.key === 'ArrowLeft' || e.key === 'PageUp') move(-1);
   else if (e.key === ' ') { e.preventDefault(); if (!$('rec').disabled) $('rec').onclick(); }
 });
 /* ---------- Tomas ---------- */
@@ -1226,29 +1275,30 @@ function drawClips() {
   const A = cur(), c = chosen(A);
   const p = c.filter(porGuardar).length;
   for (const b of ['playAll', 'share', 'zip']) $(b).disabled = !c.length;
-  $('share').textContent = p || !c.length ? rotulo(p) : 'Guardar de nuevo'; $('zip').hidden = MODO === 'zip'; $('aLimpia').hidden = !A.scenes.some(s => takesOf(s).length);
-  $('comoG').textContent = !c.length ? 'Acá vas a ver las tomas de cada frase.' : COMO;
+  $('share').textContent = p || !c.length ? rotulo(p) : 'Guardar de nuevo'; $('zip').hidden = MODO === 'zip'; $('aLimpia').hidden = !grabables(A).some(s => takesOf(s).length);
+  $('comoG').textContent = !c.length ? A.modo ? 'Acá vas a ver las tomas de cada video.' : 'Acá vas a ver las tomas de cada frase.' : COMO;
   const barras = [];
-  $('cList').replaceChildren(...A.scenes.flatMap((s, i) => {
-    const li = el('li'), row = el('div', 'row'), l = el('div', 'line', s.text), k = s.note && l.append(el('small', 'gris', s.note)), r = el('button', 'btn small' + (takesOf(s).length ? '' : ' borde'), takesOf(s).length ? 'Repetir' : 'Grabar');
+  $('cList').replaceChildren(...partes(A).flatMap((s, i) => {
+    const li = el('li'), row = el('div', 'row'), tr = tramoDe(A, s), l = el('div', 'line', tr ? tr.name || 'Todo el guion' : s.text), k = s.note && l.append(el('small', 'gris', s.note)), r = el('button', 'btn small' + (takesOf(s).length ? '' : ' borde'), takesOf(s).length ? 'Repetir' : 'Grabar');
+    if (tr) l.append(el('small', 'gris', cuantas(tr.scenes.length, 'frase', 'frases') + ' sin cortes'));
     if (!takesOf(s).length) l.append(s.ok ? el('small', '', 'Ya guardada') : el('small', 'falta', 'Falta grabar'));
-    if (pick(s)?.text != null && pick(s).text !== s.text) l.append(el('small', '', 'Cambiaste el texto después de grabar'));
+    if (pick(s)?.text != null && pick(s).text !== textoDe(A, s)) l.append(el('small', '', 'Cambiaste el texto después de grabar'));
     r.onclick = () => { A.at = i; save(); show('cam'); };
-    row.append(el('span', 'num', i + 1), l, r); li.append(row);
     const box = el('div', 'takes');
+    row.append(el('span', 'num', i + 1), l, r); li.append(row);
     takesOf(s).forEach((t, k) => {
       const on = pick(s) === t, d = el('div', 'take' + (on ? ' on' : '')), p = el('button'), cap = el('i'), x = el('button', '', 'Borrar');
       cap.style.width = Math.min(96, 14 + t.dur * 12) + 'px'; if (on) barras.push([cap, t.dur]);
       if (t.hor) { p.innerHTML = ico('<rect x="2.5" y="6" width="19" height="12" rx="3"/>'); p.firstChild.setAttribute('role', 'img'); p.firstChild.setAttribute('aria-label', 'Horizontal'); }
-      p.append(cap, `${on ? '✓ ' : ''}Toma ${k + 1}`, el('b', '', t.dur.toFixed(1).replace('.', ',') + ' s'));
+      p.append(cap, `${on ? '✓ ' : ''}Toma ${k + 1}`, el('b', '', t.dur < 60 ? t.dur.toFixed(1).replace('.', ',') + ' s' : dura(t.dur)));
       p.setAttribute('aria-pressed', on);
       p.onclick = () => { s.pick = t.id; save(); drawAd(); play([{ s, t }]); };
-      x.setAttribute('aria-label', `Borrar toma ${k + 1} de la frase ${i + 1}`);
+      x.setAttribute('aria-label', `Borrar toma ${k + 1}` + ` de ${tr ? tr.name || 'todo el guion' : 'la frase ' + (i + 1)}`);
       x.onclick = async () => { if (confirm('¿Borrar esta toma?')) { await dropTake(t.id); drawAd(); } };
       d.append(p, x); box.append(d);
     });
     if (box.children.length) li.append(box);
-    return [...parte(A, i), li];
+    return tr ? [li] : [...parte(A, i), li];
   }));
   pinta(barras);
 }
@@ -1258,7 +1308,8 @@ function play(q) {
   const go = () => {
     URL.revokeObjectURL(purl);
     if (k >= q.length) return closeP();
-    purl = URL.createObjectURL(q[k].t.blob); v.src = purl; $('cap').textContent = q[k].s.text; k++;
+    const { s, t } = q[k++], m = t.marcas, pone = () => $('cap').textContent = m ? m.findLast(x => x[0] <= v.currentTime + .05)?.[1] ?? '' : s.text;
+    purl = URL.createObjectURL(t.blob); v.src = purl; v.ontimeupdate = m ? pone : null; pone();
     v.play().catch(() => { v.controls = true; });
   };
   v.controls = false; v.onended = go; $('player').hidden = false; go();
@@ -1267,7 +1318,8 @@ function closeP() { const v = $('player').querySelector('video'); v.onended = nu
 $('closeP').onclick = closeP; $('playAll').onclick = () => play(chosen(cur()));
 const slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32).replace(/-$/, '');
 const nroAd = a => String((a.n ?? 0) + 1 | 0).padStart(2, '0') + '-' + (slug(a.title) || 'ad');
-const fname = o => `${String(o.i + 1).padStart(2, '0')}_${[secDe(o.a, o.s)?.name, o.s.text].filter(Boolean).map(slug).join('_') || 'escena'}.${o.t.blob.type.includes('mp4') ? 'mp4' : 'webm'}`;
+const ext = o => o.t.blob.type.includes('mp4') ? 'mp4' : 'webm';
+const fname = o => o.a.modo ? `${String(o.i + 1).padStart(2, '0')}_${slug(tramoDe(o.a, o.s)?.name || o.a.title) || 'video'}.${ext(o)}` : `${String(o.i + 1).padStart(2, '0')}_${[secDe(o.a, o.s)?.name, o.s.text].filter(Boolean).map(slug).join('_') || 'escena'}.${ext(o)}`;
 /* Guardar: en iPhone, el menú del sistema manda los videos a Fotos; en Android se descargan uno por uno; en compu, un ZIP. */
 const puede = !!navigator.canShare?.({ files: [new File(['x'], 'x.mp4', { type: 'video/mp4' })] });
 const MODO = ios && puede ? 'fotos' : android ? 'celular' : 'zip';
@@ -1291,13 +1343,13 @@ async function guarda(L, listo, tanda) {
   P.forEach(o => o.s.ok = o.t.id); save(); listo();
   const quedan = L.filter(porGuardar).length;
   if (quedan) return toast(`Faltan ${cuantas(quedan, 'clip', 'clips')}. Tocá Guardar otra vez`);
-  const todas = [...new Set(L.map(o => o.a))].flatMap(a => a.scenes.flatMap(takesOf));
+  const todas = [...new Set(L.map(o => o.a))].flatMap(a => grabables(a).flatMap(takesOf));
   pregunta({ fotos: '¿Ya están en Fotos?', celular: '¿Ya están en tu celular?', zip: '¿Se descargó bien?' }[MODO], [
     `Fijate que ${L.length === 1 ? 'esté el clip' : `estén los ${L.length} clips`}. Si está todo, podés borrar las tomas de Rec para liberar espacio (${tam(todas).toLowerCase().replace(/[mg]b/, m => m.toUpperCase())}). El guion queda.`
   ], [['Dejarlas por ahora'], ['Borrarlas de Rec', () => borraTomas(todas, listo)], ['No se guardaron', () => { P.forEach(o => delete o.s.ok); save(); listo(); }]]);
 }
 $('share').onclick = () => guarda(chosen(cur()), drawAd);
-$('aLimpia').onclick = () => preguntaBorrar(cur().scenes.flatMap(takesOf), drawAd);
+$('aLimpia').onclick = () => preguntaBorrar(grabables(cur()).flatMap(takesOf), drawAd);
 // ZIP sin compresión (el video ya viene comprimido).
 const CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n; });
 async function makeZip(files) {
@@ -1318,7 +1370,8 @@ async function makeZip(files) {
   z.setUint32(12, db.size, true); z.setUint32(16, off, true);
   return new Blob([...parts, db, z.buffer], { type: 'application/zip' });
 }
-const guionTxt = a => a.scenes.map((s, i, l) => (s.sec && s.sec !== l[i - 1]?.sec ? `\n${secDe(a, s)?.name}\n` : '') + `${String(i + 1).padStart(2, '0')}. ${s.text}` + (lista(s) ? '' : '  [SIN GRABAR]')).join('\n');
+// Sin cortes, el guion lleva el minuto en que se pasó a cada frase: sirve para editar.
+const guionTxt = a => a.modo ? tramos(a).map(({ u, name, scenes }) => `${name || a.title}${lista(u) ? '' : '  [SIN GRABAR]'}\n` + (pick(u)?.marcas ? pick(u).marcas.map(([t, x]) => `${dura(Math.floor(t))}  ${x}`) : scenes.map(x => x.text)).join('\n')).join('\n\n') : a.scenes.map((s, i, l) => (s.sec && s.sec !== l[i - 1]?.sec ? `\n${secDe(a, s)?.name}\n` : '') + `${String(i + 1).padStart(2, '0')}. ${s.text}` + (lista(s) ? '' : '  [SIN GRABAR]')).join('\n');
 async function zipea(L, tanda) {
   if (L.reduce((n, o) => n + o.t.blob.size, 0) > 3.9e9) throw new Error('grande');
   const ads = [...new Set(L.map(o => o.a))], dir = a => tanda != null ? nroAd(a) + '/' : '';
