@@ -21,7 +21,7 @@
 /* Sigue el modo del celular. La camara y el reproductor van siempre oscuros: estan sobre video. */
 :root{color-scheme:light;--fondo:#FFF7FB;--tinta:#1E0A15;--t2:#FBE6F0;--t3:#F4D2E3;--linea:#E8C3D6;--gris:#75505F;--rosa:#D6308F;--nota:#A3186C;--panel:#FFFFFF;--otra:#B98CA3;--halo:radial-gradient(90% 90% at 80% 100%,#F9B9DC 0%,#FBD9EA 38%,transparent 78%)}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--fondo:#17070F;--tinta:#FFF0F8;--t2:#230D19;--t3:#371828;--linea:#472638;--gris:#C9A3B8;--rosa:#EF50B8;--nota:#F9A5D3;--otra:#7a4a63;--panel:#1F0B16;--halo:radial-gradient(90% 90% at 80% 100%,#5b1a6a 0%,#35103f 38%,transparent 78%)}}
-#cam,#player{color-scheme:dark;color:#FFF0F8;--fondo:#17070F;--tinta:#FFF0F8;--t2:#230D19;--t3:#371828;--linea:#472638;--gris:#C9A3B8;--rosa:#EF50B8;--nota:#F9A5D3}
+#cam,#player,.noche{color-scheme:dark;color:#FFF0F8;--fondo:#17070F;--tinta:#FFF0F8;--t2:#230D19;--t3:#371828;--linea:#472638;--gris:#C9A3B8;--rosa:#EF50B8;--nota:#F9A5D3;--panel:#1F0B16}
 :root{
   --luz-rosa:linear-gradient(100deg,#DB46C6 0%,#EF50B8 22%,#F97FC4 50%,#FFB3C6 78%,#FFD9C7 100%);
   --capsula:linear-gradient(100deg,#6A1FA8 0%,#A62FC6 22%,#EF50B8 52%,#FF9BBE 78%,#FFD9C7 100%);
@@ -51,7 +51,7 @@ p{margin:0 0 20px;color:var(--gris);text-wrap:balance}
 .head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
 .icon{width:44px;height:44px;flex:none;display:grid;place-items:center;color:var(--gris);border-radius:50%}
 .icon.lleno{background:var(--t3);color:var(--tinta)}
-.volver{display:flex;align-items:center;gap:4px;height:44px;padding-right:12px;margin-left:-6px;font-weight:500}
+.volver{display:flex;align-items:center;margin-left:-12px}.volver .icon{color:var(--tinta)}
 .btn{min-height:48px;padding:0 18px;border-radius:99px;background:var(--t3);font-weight:500;white-space:nowrap}
 .btn.main{background:var(--tinta);color:var(--fondo)}
 .btn.borde{background:none;border:1.5px solid var(--tinta)}
@@ -90,8 +90,26 @@ li{border-top:1px solid var(--linea);padding:12px 0}
 #nuevoAd{transition:width .35s var(--luz)}#nuevoAd.va{width:220px}
 .vacio{padding:32px 0;color:var(--gris);border-top:1px solid var(--linea)}
 
+/* Tanda */
+#cargar{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;margin-bottom:12px}
+.partes{display:flex;gap:8px;margin:0 0 16px;overflow-x:auto;scrollbar-width:none}.partes button{flex:1 0 auto;min-height:44px;padding:0 14px;border-radius:99px;border:1px solid var(--linea);font-size:14px;color:var(--gris)}
+.partes button[aria-pressed=true]{border:1.5px solid var(--tinta);color:var(--tinta);font-weight:700}
+#tLista li{padding:0;background:var(--fondo)}#tLista .fila{display:flex;align-items:center}
+#tLista .ad{flex:1;min-width:0}
+.check{width:44px;height:64px;margin-left:-10px;flex:none;display:grid;place-items:center}
+.check i{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--tinta);display:grid;place-items:center}
+.check svg{width:16px;height:16px;stroke-width:2.6;opacity:0;color:var(--fondo)}
+.check[aria-checked=true] i{background:var(--tinta)}.check[aria-checked=true] svg{opacity:1}
+.hecho .ad strong{color:var(--gris)}
+.asa{width:44px;height:64px;margin-right:-10px;flex:none;display:grid;place-items:center;color:var(--gris);touch-action:none;cursor:grab}
+#tLista li.mueve{position:relative;z-index:1;border-radius:18px;background:var(--t3);border-color:transparent}
+#tLista .acc{padding-left:34px}
+#tBorrar{margin-top:20px;color:var(--gris);background:none;padding:0}
+.notaC{display:flex;align-items:flex-start}.notaC textarea{flex:1;min-width:0}.notaC .icon{height:36px;margin-top:-1px}.notaC .icon svg{width:16px;height:16px}
+
 /* Menu */
 dialog{width:min(296px,100vw - 40px);margin:calc(62px + var(--st)) max(20px,50vw - 290px) auto auto;border:1px solid var(--linea);padding:6px;border-radius:24px;background:var(--panel);color:var(--tinta);box-shadow:0 24px 60px -12px rgba(30,10,21,.45);transform-origin:calc(100% - 22px) -12px}
+dialog.abajo{margin:auto auto calc(172px + var(--sb));transform-origin:50% 100%}dialog button:disabled{opacity:.45}dialog.abajo button{padding-top:9px;padding-bottom:9px;min-height:60px}dialog small{display:block;font-size:13px;font-weight:400;color:var(--gris)}
 dialog::backdrop{background:rgba(20,5,13,.32)}
 dialog[open]{animation:abre .28s var(--luz)}dialog[open]::backdrop{animation:vela .2s}
 dialog.sale{opacity:0;transform:scale(.96);transition:opacity .13s,transform .13s}dialog.sale::backdrop{opacity:0;transition:opacity .13s}
@@ -106,7 +124,7 @@ dialog p{margin:0;padding:8px 14px 10px 12px;font-size:13px;line-height:1.35;dis
 @media (hover:hover){dialog button:not([aria-current=true]):hover{background:var(--t2)}}
 
 /* Un ad */
-#titulo{width:100%;border:0;background:none;padding:0;margin:0 0 4px;font-weight:700;font-size:26px;line-height:1.2;letter-spacing:-.04em;border-radius:6px;text-overflow:ellipsis}
+#titulo,#tituloT{width:100%;border:0;background:none;padding:0;margin:0 0 4px;font-weight:700;font-size:26px;line-height:1.2;letter-spacing:-.04em;border-radius:6px;text-overflow:ellipsis}
 .tabs{display:flex;background:var(--t2);border-radius:99px;padding:4px;margin:0 0 20px}
 .tabs button{flex:1;min-height:44px;border-radius:99px;font-size:15px;color:var(--gris);font-weight:500}
 .tabs button[aria-selected=true]{background:var(--t3);color:var(--tinta)}
@@ -150,7 +168,9 @@ dialog p{margin:0;padding:8px 14px 10px 12px;font-size:13px;line-height:1.35;dis
 .tools{display:flex;background:rgba(255,240,248,.14);border-radius:99px;padding:0 6px;transition:opacity .3s}
 .clean .tools{background:rgba(23,7,15,.5)}
 .tools button{min-width:50px;height:48px;display:grid;place-items:center;font:400 11px/1.25 var(--mono)}
-#eye[aria-pressed=false]{opacity:.5}
+#eye[aria-pressed=false],#auto[aria-pressed=false]{opacity:.5}
+#where{text-align:center;min-width:0}#where small{display:block;font:500 13px/1.2 Satoshi,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62vw}
+#guiaT{display:block;font-size:14px;line-height:1.3;margin-bottom:8px;color:var(--gris)}.recording #guiaT{opacity:0}
 .trans{position:relative;width:100%;display:grid;place-items:center}
 .trans .icon{position:absolute;top:10px;width:56px;height:56px;color:var(--tinta)}.trans .icon svg{width:28px;height:28px}
 #prev{left:12px}#next{right:12px}
@@ -165,6 +185,7 @@ dialog p{margin:0;padding:8px 14px 10px 12px;font-size:13px;line-height:1.35;dis
 #cap{position:absolute;left:24px;right:24px;bottom:calc(90px + var(--sb));text-align:center;font-weight:700;font-size:22px;line-height:1.2;letter-spacing:-.025em;text-shadow:0 0 4px #000,0 1px 8px #000;pointer-events:none;text-wrap:balance}
 #closeP{position:absolute;right:16px;top:calc(12px + var(--st))}
 #toast{position:fixed;left:50%;top:calc(50% - 24px);transform:translateX(-50%);background:var(--tinta);color:var(--fondo);padding:12px 18px;border-radius:14px;font-weight:500;font-size:14px;line-height:1.3;z-index:9;width:max-content;max-width:86vw;text-align:center;pointer-events:none}
+#toast button{pointer-events:auto;margin:-12px -10px -12px 6px;padding:12px 10px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -181,15 +202,27 @@ dialog p{margin:0;padding:8px 14px 10px 12px;font-size:13px;line-height:1.35;dis
 </main>
 
 <main id="nuevo" class="page" hidden>
-  <div class="head"><button class="volver" data-inicio aria-label="Volver al inicio"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span class="marca"><i></i><span>Rec</span><em>×</em><svg viewBox="14 -740 2669 740"><path d="M231 0L231-392L327-392L327-494L231-494L231-648L109-648L109-494L14-494L14-392L109-392L109 0Z M467 0L586 0L654-212C679-293 688-328 693-351C697-326 708-279 728-214L796 0L910 0L1081-494L952-494L886-282C877-251 861-192 853-155C847-188 827-262 821-282L755-494L631-494L563-282C547-233 538-202 529-154C520-200 510-243 499-282L434-494L307-494Z M1171-593C1211-593 1244-626 1244-667C1244-708 1211-740 1171-740C1129-740 1096-708 1096-667C1096-626 1129-593 1171-593ZM1110 0L1232 0L1232-494L1110-494Z M1435 0L1435-266C1435-346 1481-398 1556-398C1619-398 1660-358 1660-275L1660 0L1782 0L1782-304C1782-432 1718-509 1594-509C1527-509 1467-480 1436-430L1426-494L1313-494L1313 0Z M1829-258C1829-115 1921-10 2061-10C2132-10 2193-39 2224-85L2224-3C2224 79 2170 132 2086 132C2011 132 1962 94 1954 30L1832 30C1847 162 1944 243 2086 243C2246 243 2345 140 2345-25L2345-494L2232-494L2225-426C2196-479 2138-510 2064-510C1923-510 1829-402 1829-258ZM1952-261C1952-342 2004-403 2085-403C2170-403 2221-345 2221-261C2221-175 2169-116 2085-116C2005-116 1952-178 1952-261Z"/><circle cx="2558" cy="-125" r="125"/></svg></span></button></div>
-  <h1>Pegá tu guion.</h1>
-  <p>Podés dejar los títulos Hook, Body y CTA, los números y las notas: Rec los separa de lo que se dice.</p>
+  <div class="head"><div class="volver"><button class="icon" id="vNuevo" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="marca" data-inicio aria-label="Rec por TWING. Ir al inicio"><i></i><span>Rec</span><em>×</em><svg viewBox="14 -740 2669 740"><path d="M231 0L231-392L327-392L327-494L231-494L231-648L109-648L109-494L14-494L14-392L109-392L109 0Z M467 0L586 0L654-212C679-293 688-328 693-351C697-326 708-279 728-214L796 0L910 0L1081-494L952-494L886-282C877-251 861-192 853-155C847-188 827-262 821-282L755-494L631-494L563-282C547-233 538-202 529-154C520-200 510-243 499-282L434-494L307-494Z M1171-593C1211-593 1244-626 1244-667C1244-708 1211-740 1171-740C1129-740 1096-708 1096-667C1096-626 1129-593 1171-593ZM1110 0L1232 0L1232-494L1110-494Z M1435 0L1435-266C1435-346 1481-398 1556-398C1619-398 1660-358 1660-275L1660 0L1782 0L1782-304C1782-432 1718-509 1594-509C1527-509 1467-480 1436-430L1426-494L1313-494L1313 0Z M1829-258C1829-115 1921-10 2061-10C2132-10 2193-39 2224-85L2224-3C2224 79 2170 132 2086 132C2011 132 1962 94 1954 30L1832 30C1847 162 1944 243 2086 243C2246 243 2345 140 2345-25L2345-494L2232-494L2225-426C2196-479 2138-510 2064-510C1923-510 1829-402 1829-258ZM1952-261C1952-342 2004-403 2085-403C2170-403 2221-345 2221-261C2221-175 2169-116 2085-116C2005-116 1952-178 1952-261Z"/><circle cx="2558" cy="-125" r="125"/></svg></button></div></div>
+  <h1>Nuevo guion.</h1>
+  <p>Cargá el PDF de una tanda completa o pegá un guion. Rec separa los títulos y las notas de lo que se dice.</p>
+  <button class="btn borde" id="cargar"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8zM14 3v5h5M12 18v-6M9.5 14.5L12 12l2.5 2.5"/></svg><span id="cargarT">Cargar PDF</span></button><input type="file" id="archivo" accept=".pdf,.txt,.md,application/pdf,text/plain" hidden>
   <textarea id="raw" class="caja" aria-label="Guion" placeholder="Pegá o escribí el guion acá"></textarea>
   <div class="bar"><div><button class="btn main" id="split">Dividir en frases</button></div></div>
 </main>
 
+<main id="tanda" class="page" hidden>
+  <div class="head"><div class="volver"><button class="icon" id="vTanda" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="marca" data-inicio aria-label="Rec por TWING. Ir al inicio"><i></i><span>Rec</span><em>×</em><svg viewBox="14 -740 2669 740"><path d="M231 0L231-392L327-392L327-494L231-494L231-648L109-648L109-494L14-494L14-392L109-392L109 0Z M467 0L586 0L654-212C679-293 688-328 693-351C697-326 708-279 728-214L796 0L910 0L1081-494L952-494L886-282C877-251 861-192 853-155C847-188 827-262 821-282L755-494L631-494L563-282C547-233 538-202 529-154C520-200 510-243 499-282L434-494L307-494Z M1171-593C1211-593 1244-626 1244-667C1244-708 1211-740 1171-740C1129-740 1096-708 1096-667C1096-626 1129-593 1171-593ZM1110 0L1232 0L1232-494L1110-494Z M1435 0L1435-266C1435-346 1481-398 1556-398C1619-398 1660-358 1660-275L1660 0L1782 0L1782-304C1782-432 1718-509 1594-509C1527-509 1467-480 1436-430L1426-494L1313-494L1313 0Z M1829-258C1829-115 1921-10 2061-10C2132-10 2193-39 2224-85L2224-3C2224 79 2170 132 2086 132C2011 132 1962 94 1954 30L1832 30C1847 162 1944 243 2086 243C2246 243 2345 140 2345-25L2345-494L2232-494L2225-426C2196-479 2138-510 2064-510C1923-510 1829-402 1829-258ZM1952-261C1952-342 2004-403 2085-403C2170-403 2221-345 2221-261C2221-175 2169-116 2085-116C2005-116 1952-178 1952-261Z"/><circle cx="2558" cy="-125" r="125"/></svg></button></div></div>
+  <input id="tituloT" aria-label="Nombre de la tanda" autocomplete="off" enterkeyhint="done">
+  <p id="tInfo"></p>
+  <div class="tabs" role="tablist" aria-label="Orden"><button role="tab" data-orden="archivo">Orden del archivo</button><button role="tab" data-orden="mio">Mi orden</button></div>
+  <div class="partes" role="group" aria-label="Qué grabar"><button data-parte="">Todo</button><button data-parte="Hook">Hooks</button><button data-parte="Body">Bodies</button><button data-parte="CTA">CTAs</button></div>
+  <ol id="tLista"></ol>
+  <button class="btn small" id="tBorrar">Eliminar tanda</button>
+  <div class="bar"><div><button class="btn main" id="tGo"></button></div></div>
+</main>
+
 <main id="ad" class="page" hidden>
-  <div class="head"><button class="volver" data-inicio aria-label="Volver al inicio"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span class="marca"><i></i><span>Rec</span><em>×</em><svg viewBox="14 -740 2669 740"><path d="M231 0L231-392L327-392L327-494L231-494L231-648L109-648L109-494L14-494L14-392L109-392L109 0Z M467 0L586 0L654-212C679-293 688-328 693-351C697-326 708-279 728-214L796 0L910 0L1081-494L952-494L886-282C877-251 861-192 853-155C847-188 827-262 821-282L755-494L631-494L563-282C547-233 538-202 529-154C520-200 510-243 499-282L434-494L307-494Z M1171-593C1211-593 1244-626 1244-667C1244-708 1211-740 1171-740C1129-740 1096-708 1096-667C1096-626 1129-593 1171-593ZM1110 0L1232 0L1232-494L1110-494Z M1435 0L1435-266C1435-346 1481-398 1556-398C1619-398 1660-358 1660-275L1660 0L1782 0L1782-304C1782-432 1718-509 1594-509C1527-509 1467-480 1436-430L1426-494L1313-494L1313 0Z M1829-258C1829-115 1921-10 2061-10C2132-10 2193-39 2224-85L2224-3C2224 79 2170 132 2086 132C2011 132 1962 94 1954 30L1832 30C1847 162 1944 243 2086 243C2246 243 2345 140 2345-25L2345-494L2232-494L2225-426C2196-479 2138-510 2064-510C1923-510 1829-402 1829-258ZM1952-261C1952-342 2004-403 2085-403C2170-403 2221-345 2221-261C2221-175 2169-116 2085-116C2005-116 1952-178 1952-261Z"/><circle cx="2558" cy="-125" r="125"/></svg></span></button><button class="btn small" id="link">Copiar link</button></div>
+  <div class="head"><div class="volver"><button class="icon" id="vAd" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="marca" data-inicio aria-label="Rec por TWING. Ir al inicio"><i></i><span>Rec</span><em>×</em><svg viewBox="14 -740 2669 740"><path d="M231 0L231-392L327-392L327-494L231-494L231-648L109-648L109-494L14-494L14-392L109-392L109 0Z M467 0L586 0L654-212C679-293 688-328 693-351C697-326 708-279 728-214L796 0L910 0L1081-494L952-494L886-282C877-251 861-192 853-155C847-188 827-262 821-282L755-494L631-494L563-282C547-233 538-202 529-154C520-200 510-243 499-282L434-494L307-494Z M1171-593C1211-593 1244-626 1244-667C1244-708 1211-740 1171-740C1129-740 1096-708 1096-667C1096-626 1129-593 1171-593ZM1110 0L1232 0L1232-494L1110-494Z M1435 0L1435-266C1435-346 1481-398 1556-398C1619-398 1660-358 1660-275L1660 0L1782 0L1782-304C1782-432 1718-509 1594-509C1527-509 1467-480 1436-430L1426-494L1313-494L1313 0Z M1829-258C1829-115 1921-10 2061-10C2132-10 2193-39 2224-85L2224-3C2224 79 2170 132 2086 132C2011 132 1962 94 1954 30L1832 30C1847 162 1944 243 2086 243C2246 243 2345 140 2345-25L2345-494L2232-494L2225-426C2196-479 2138-510 2064-510C1923-510 1829-402 1829-258ZM1952-261C1952-342 2004-403 2085-403C2170-403 2221-345 2221-261C2221-175 2169-116 2085-116C2005-116 1952-178 1952-261Z"/><circle cx="2558" cy="-125" r="125"/></svg></button></div><button class="btn small" id="link">Copiar link</button></div>
   <input id="titulo" aria-label="Nombre del ad" autocomplete="off" enterkeyhint="done">
   <p id="adInfo"></p>
   <div class="tabs" role="tablist"><button role="tab" data-tab="frases">Frases</button><button role="tab" data-tab="guion">Guion entero</button><button role="tab" data-tab="tomas">Tomas</button></div>
@@ -206,14 +239,14 @@ dialog p{margin:0;padding:8px 14px 10px 12px;font-size:13px;line-height:1.35;dis
     <div><button class="icon" id="back" aria-label="Volver al guion"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="where"></span><button class="icon" id="toClips" aria-label="Ver las tomas"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h13"/></svg></button></div>
     <div id="prog"></div>
   </div>
-  <div id="tele"><span id="notaT"></span><span id="lineT"></span><i id="grip"></i></div>
+  <div id="tele"><span id="guiaT">Decila en voz alta y grabá cuando la repita</span><span id="notaT"></span><span id="lineT"></span><i id="grip"></i></div>
   <div id="cbot">
     <div class="tools">
       <button id="pos"></button>
       <button id="size" aria-label="Tamaño del texto"></button>
       <button id="eye" aria-label="Fondo del teleprompter"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
-      <button id="fps" aria-label="Cuadros por segundo"></button>
-      <button id="res" aria-label="Resolución"></button>
+      <button id="cal" aria-label="Calidad de video" aria-haspopup="dialog"></button>
+      <button id="auto" aria-label="Pasar sola a la frase siguiente"></button>
       <button id="flip" aria-label="Cambiar de cámara"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 0114-4l2 2M20 4v5h-5M20 13a8 8 0 01-14 4l-2-2M4 20v-5h5"/></svg></button>
     </div>
     <div class="trans">
@@ -236,7 +269,7 @@ const words = s => s.split(/\s+/).filter(Boolean).length;
 const DIA = 864e5;
 
 /* ---------- Estado: ads en localStorage, clips en IndexedDB ---------- */
-let st = { ads: [], cur: null, filtro: 'todos', raw: '', front: true, fps: 30, res: 1080, guides: true, pos: 0, size: 1 };
+let st = { ads: [], cur: null, filtro: 'todos', raw: '', front: true, fps: 30, res: 1080, guides: true, pos: 0, size: 1, tandas: [], tanda: null, parte: '', autoF: false, autoT: true, dictados: 0 };
 try { st = { ...st, ...JSON.parse(localStorage.getItem('escenas') || '{}') }; } catch {}
 let avisado;
 const save = () => { try { localStorage.setItem('escenas', JSON.stringify(st)); } catch { if (!avisado) { avisado = 1; toast('No se pudo guardar el guion en este navegador'); } } };
@@ -263,30 +296,43 @@ async function dropTake(id) { takes.delete(id); await store('readwrite', o => o.
 async function dropAd(a) { for (const s of a.scenes) for (const t of takesOf(s)) await dropTake(t.id); st.ads = st.ads.filter(o => o !== a); save(); }
 const chosen = a => a.scenes.map((s, i) => ({ s, i, t: pick(s) })).filter(o => o.t);
 const secs = a => chosen(a).reduce((n, o) => n + o.t.dur, 0);
+// Un ad cuenta como grabado cuando tiene todas sus frases, o cuando se marca a mano.
+const hecho = a => a.hecho ?? chosen(a).length === a.scenes.length;
+const laTanda = id => st.tandas.find(t => t.id === id);
 const dura = n => { n = Math.round(n); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); };
 
 let toastT;
-function toast(m) { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 2600); }
+function toast(m, txt, fn) {
+  $('toast').textContent = m; $('toast').hidden = false; clearTimeout(toastT);
+  if (txt) { const b = el('button', '', txt); b.onclick = () => { $('toast').hidden = true; fn(); }; $('toast').append(b); }
+  toastT = setTimeout(() => $('toast').hidden = true, txt ? 5000 : 2600);
+}
 let tab = 'frases';
 function show(id, t) {
   if (!$('ad').hidden && !commitFull()) return false;
   if (t) tab = t;
   if ((id === 'ad' || id === 'cam') && !cur()) id = 'home';
-  for (const p of ['home', 'nuevo', 'ad', 'cam']) $(p).hidden = p !== id;
+  if (id === 'tanda' && !laTanda(st.tanda)) id = 'home';
+  if (id !== 'cam') cola = null;
+  for (const p of ['home', 'nuevo', 'tanda', 'ad', 'cam']) $(p).hidden = p !== id;
   if (id === 'cam') openCam(); else closeCam();
   if (id === 'home') drawHome();
+  if (id === 'tanda') { abierto = null; drawTanda(); }
   if (id === 'nuevo') $('raw').value = st.raw;
   if (id === 'ad') drawAd();
   scrollTo(0, 0);
   return true;
 }
+const redibuja = () => $('tanda').hidden ? drawHome() : drawTanda();
+$('vNuevo').onclick = $('vTanda').onclick = () => show('home');
+$('vAd').onclick = () => { const t = laTanda(cur()?.tanda); if (t) st.tanda = t.id; show(t ? 'tanda' : 'home'); };
 // El logo siempre lleva al inicio: la lista completa, desde arriba.
 document.querySelectorAll('[data-inicio]').forEach(b => b.onclick = () => { st.filtro = 'todos'; abierto = null; $('buscar').value = ''; save(); show('home'); });
 
 /* ---------- Principal ---------- */
 const FILTROS = {
-  todos: ['Mis ads', a => !a.del], curso: ['En curso', a => !a.del && chosen(a).length < a.scenes.length],
-  listos: ['Terminados', a => !a.del && chosen(a).length === a.scenes.length], papelera: ['Eliminados', a => a.del]
+  todos: ['Mis ads', a => !a.del], curso: ['En curso', a => !a.del && !hecho(a)],
+  listos: ['Terminados', a => !a.del && hecho(a)], papelera: ['Eliminados', a => a.del]
 };
 let abierto = null;
 const fecha = ts => {
@@ -320,32 +366,115 @@ function drawHome() {
 function drawAds() {
   const q = $('buscar').value.trim().toLowerCase();
   const l = st.ads.filter(FILTROS[st.filtro][1]).filter(a => !q || (a.title + ' ' + a.scenes.map(s => s.text).join(' ')).toLowerCase().includes(q)).sort((a, b) => b.ts - a.ts);
-  $('ads').replaceChildren(...l.map(a => {
-    const c = chosen(a).length, li = el('li', abierto === a.id ? 'abierto' : ''), b = el('button', 'ad'), m = el('span', 'meta');
-    b.setAttribute('aria-expanded', abierto === a.id);
-    m.append(el('span', '', `${fecha(a.ts)} · ${c === a.scenes.length ? 'Terminado' : c + ' de ' + a.scenes.length + ' frases'}`), el('b', '', c ? dura(secs(a)) : ''));
-    b.append(el('strong', '', a.title || 'Sin nombre'), m, tira(a));
-    b.onclick = () => { abierto = abierto === a.id ? null : a.id; drawAds(); };
-    li.append(b);
-    if (abierto === a.id) li.append(acciones(a, c));
-    return li;
-  }));
+  // Una tanda ocupa un solo renglón; sus ads se ven al entrar, o acá mismo al buscar o filtrar.
+  const junta = st.filtro === 'todos' && !q, vistas = new Set();
+  const filas = l.flatMap(a => {
+    const t = junta && laTanda(a.tanda);
+    if (!t) return [filaAd(a)];
+    if (vistas.has(t)) return []; vistas.add(t); return [filaTanda(t, a.ts)];
+  });
+  $('ads').replaceChildren(...filas);
   if (!l.length && !(st.filtro === 'todos' && !q)) $('ads').append(el('li', 'vacio', q ? 'No hay guiones con ese texto.' : 'No hay ads acá.'));
 }
+function filaAd(a) {
+  const c = chosen(a).length, li = el('li', abierto === a.id ? 'abierto' : ''), b = el('button', 'ad'), m = el('span', 'meta');
+  b.setAttribute('aria-expanded', abierto === a.id);
+  m.append(el('span', '', `${a.tanda && !$('tanda').hidden ? '' : fecha(a.ts) + ' · '}${hecho(a) ? 'Grabado' : c + ' de ' + a.scenes.length + ' frases'}`), el('b', '', c ? dura(secs(a)) : ''));
+  b.append(el('strong', '', a.title || 'Sin nombre'), m, tira(a));
+  b.onclick = () => { abierto = abierto === a.id ? null : a.id; $('tanda').hidden ? drawAds() : drawTanda(); };
+  li.append(b);
+  if (abierto === a.id) li.append(acciones(a, c));
+  return li;
+}
+const deTanda = t => st.ads.filter(a => a.tanda === t.id && !a.del);
+function filaTanda(t, ts) {
+  const L = ordenados(t), n = L.filter(hecho).length, li = el('li'), b = el('button', 'ad'), m = el('span', 'meta'), d = el('div', 'tira'), si = [];
+  m.append(el('span', '', `${fecha(ts)} · ${n} de ${L.length} ads grabados`), el('b', '', 'Tanda'));
+  for (const a of L) { const i = el('i', hecho(a) ? 'si' : ''); i.style.setProperty('--d', 2); if (hecho(a)) si.push([i, 1]); d.append(i); }
+  pinta(si); b.append(el('strong', '', t.name), m, d);
+  b.onclick = () => { st.tanda = t.id; save(); show('tanda'); };
+  li.append(b); return li;
+}
+
+/* ---------- Tanda: varios ads de un mismo archivo ---------- */
+let cola = null;
+function ordenados(t) {
+  const L = deTanda(t).sort((a, b) => a.n - b.n), p = a => { const i = (t.orden || []).indexOf(a.id); return i < 0 ? 1e6 + a.n : i; };
+  return t.modo === 'mio' ? L.sort((a, b) => p(a) - p(b)) : L;
+}
+// Frases que tocan, ad por ad en el orden elegido; se puede grabar solo una parte (todos los CTA juntos, por ejemplo).
+const armaCola = t => ordenados(t).filter(a => !hecho(a)).flatMap(a => a.scenes.filter(s => !st.parte || secDe(a, s)?.tipo === st.parte).map(s => ({ a, s })));
+function drawTanda() {
+  const t = laTanda(st.tanda), L = t ? ordenados(t) : []; if (!L.length) return show('home');
+  const q = armaCola(t), faltan = q.filter(o => !pick(o.s)).length, n = L.filter(hecho).length;
+  $('tituloT').value = t.name;
+  $('tInfo').textContent = `${n} de ${L.length} ads grabados`;
+  document.querySelectorAll('[data-orden]').forEach(b => b.setAttribute('aria-selected', b.dataset.orden === (t.modo || 'archivo')));
+  document.querySelectorAll('[data-parte]').forEach(b => b.setAttribute('aria-pressed', b.dataset.parte === st.parte));
+  $('tGo').disabled = !faltan;
+  $('tGo').textContent = faltan ? `Grabar ${faltan} ${faltan === 1 ? 'frase' : 'frases'}` : 'No queda nada por grabar';
+  $('tLista').replaceChildren(...L.map(a => {
+    const li = filaAd(a), f = el('div', 'fila'), c = el('button', 'check'), h = el('button', 'asa');
+    li.dataset.id = a.id; if (hecho(a)) li.classList.add('hecho');
+    c.setAttribute('role', 'checkbox'); c.setAttribute('aria-checked', hecho(a)); c.setAttribute('aria-label', 'Grabado: ' + a.title);
+    c.innerHTML = '<i><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>';
+    c.onclick = () => { a.hecho = !hecho(a); save(); drawTanda(); };
+    h.setAttribute('aria-label', 'Mover ' + a.title); h.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 9h12M6 15h12"/></svg>';
+    arrastra(h, li, t);
+    f.append(c, li.firstChild, h); li.prepend(f); return li;
+  }));
+}
+function arrastra(h, li, t) {
+  const guarda = () => { t.orden = [...$('tLista').children].map(e => e.dataset.id); t.modo = 'mio'; save(); };
+  let on = false;
+  h.onpointerdown = e => { if (e.button) return; e.preventDefault(); h.setPointerCapture(e.pointerId); on = true; li.classList.add('mueve'); };
+  // Se mueven los vecinos y no el renglón agarrado: así el dedo no lo suelta.
+  h.onpointermove = e => {
+    if (!on) return; const y = e.clientY, medio = x => { const r = x.getBoundingClientRect(); return r.top + r.height / 2; };
+    let v; while ((v = li.nextElementSibling) && y > medio(v)) li.before(v);
+    while ((v = li.previousElementSibling) && y < medio(v)) li.after(v);
+    if (y > innerHeight - 150) scrollBy(0, 10); else if (y < 90) scrollBy(0, -10);
+  };
+  h.onpointerup = h.onpointercancel = () => { if (!on) return; on = false; guarda(); drawTanda(); };
+  h.onkeydown = e => {
+    const v = e.key === 'ArrowUp' ? li.previousElementSibling : e.key === 'ArrowDown' ? li.nextElementSibling : null; if (!v) return;
+    e.preventDefault(); e.key === 'ArrowUp' ? li.after(v) : li.before(v); guarda(); drawTanda();
+    $('tLista').querySelector(`[data-id="${li.dataset.id}"] .asa`).focus();
+  };
+}
+document.querySelectorAll('[data-orden]').forEach(b => b.onclick = () => {
+  const t = laTanda(st.tanda); if (b.dataset.orden === 'mio' && !t.orden) { t.orden = ordenados(t).map(a => a.id); toast('Arrastrá las dos líneas para ordenar'); }
+  t.modo = b.dataset.orden; save(); drawTanda();
+});
+document.querySelectorAll('[data-parte]').forEach(b => b.onclick = () => { st.parte = b.dataset.parte; save(); drawTanda(); });
+$('tituloT').oninput = () => { laTanda(st.tanda).name = $('tituloT').value; save(); };
+$('tituloT').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
+$('tituloT').onblur = () => { const t = laTanda(st.tanda); if (t && !t.name.trim()) { t.name = 'Tanda'; $('tituloT').value = t.name; save(); } };
+$('tBorrar').onclick = () => {
+  const L = deTanda(laTanda(st.tanda)), ya = Date.now(); if (!confirm(`¿Eliminar la tanda con sus ${L.length} ads? Quedan 30 días en Eliminados.`)) return;
+  L.forEach(a => a.del = ya); save(); show('home');
+};
+$('tGo').onclick = () => {
+  const q = armaCola(laTanda(st.tanda)), o = q.find(o => !pick(o.s)); if (!o) return;
+  va(o); show('cam'); cola = q.map(({ a, s }) => [a.id, s.id]); drawCam();
+};
+const va = ({ a, s }) => { st.cur = a.id; a.at = a.scenes.indexOf(s); save(); };
+
 function acciones(a, c) {
   const d = el('div', 'acc'), bt = (t, f, cls = '') => { const b = el('button', 'btn small ' + cls, t); b.onclick = f; d.append(b); return b; };
   const abrir = (v, t) => { st.cur = a.id; save(); show(v, t); };
   if (a.del) {
-    bt('Recuperar', () => { delete a.del; save(); drawHome(); toast('Volvió a Mis ads'); }, 'main');
-    bt('Borrar para siempre', async () => { if (confirm('¿Borrar este ad y sus tomas para siempre? No se puede deshacer.')) { await dropAd(a); drawHome(); } });
+    bt('Recuperar', () => { delete a.del; save(); redibuja(); toast('Volvió a Mis ads'); }, 'main');
+    bt('Borrar para siempre', async () => { if (confirm('¿Borrar este ad y sus tomas para siempre? No se puede deshacer.')) { await dropAd(a); redibuja(); } });
     return d;
   }
   bt(c === a.scenes.length ? 'Abrir cámara' : c ? 'Seguir grabando' : 'Grabar', () => { const i = a.scenes.findIndex(s => !pick(s)); if (i >= 0) a.at = i; abrir('cam'); }, 'main');
   if (c) bt('Ver todo', () => play(chosen(a)));
   bt('Guion', () => abrir('ad', 'frases'));
   if (c) bt('Tomas', () => abrir('ad', 'tomas'));
-  bt('Duplicar', () => { const n = newAd({ title: corto(a.title) + ' (copia)', nota: a.nota, secs: (a.secs || []).map(k => ({ ...k })), scenes: a.scenes.map(({ pick, ...s }) => ({ ...s, id: uid() })) }); save(); abierto = n.id; drawHome(); toast('Se copió el guion, sin las tomas'); });
-  bt('Eliminar', () => { a.del = Date.now(); abierto = null; save(); drawHome(); toast('Está en Eliminados por 30 días'); });
+  bt(hecho(a) ? 'Marcar pendiente' : 'Marcar grabado', () => { a.hecho = !hecho(a); save(); redibuja(); });
+  bt('Duplicar', () => { const n = newAd({ title: corto(a.title) + ' (copia)', nota: a.nota, secs: (a.secs || []).map(k => ({ ...k })), scenes: a.scenes.map(({ pick, ...s }) => ({ ...s, id: uid() })) }); save(); abierto = n.id; if (a.tanda) { n.tanda = a.tanda; n.n = a.n + .5; save(); } redibuja(); toast('Se copió el guion, sin las tomas'); });
+  bt('Eliminar', () => { a.del = Date.now(); abierto = null; save(); redibuja(); toast('Está en Eliminados por 30 días'); });
   return d;
 }
 $('buscar').oninput = drawAds;
@@ -356,6 +485,7 @@ const ICONOS = {
   listos: '<circle cx="12" cy="12" r="8"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/>',
   papelera: '<path d="M5 7h14M10 4h4M7 7l.8 11.2A2 2 0 009.8 20h4.4a2 2 0 002-1.8L17 7"/>'
 };
+function abreMenu(clase, ...hijos) { $('menu').className = clase; $('menu').replaceChildren(...hijos); $('menu').showModal(); }
 function cierraMenu() {
   const m = $('menu'); if (!m.open || m.classList.contains('sale')) return;
   m.classList.add('sale'); setTimeout(() => { m.close(); m.classList.remove('sale'); }, 130);
@@ -363,13 +493,13 @@ function cierraMenu() {
 $('menuB').onclick = () => {
   const peso = [...takes.values()].reduce((n, t) => n + t.blob.size, 0) / 1e6, pie = el('p');
   pie.append(el('span', '', 'Tomas en este celular'), el('span', '', !peso ? 'Ninguna' : peso >= 1000 ? (peso / 1000).toFixed(1).replace('.', ',') + ' GB' : peso < 1 ? 'Menos de 1 MB' : Math.round(peso) + ' MB'));
-  $('menu').replaceChildren(...Object.entries(FILTROS).flatMap(([k, [n, f]]) => {
+  abreMenu('', ...Object.entries(FILTROS).flatMap(([k, [n, f]]) => {
     const b = el('button'); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[k]}</svg>`;
     b.append(el('span', '', n), el('b', '', st.ads.filter(f).length)); b.setAttribute('aria-current', st.filtro === k);
     b.onclick = () => { st.filtro = k; abierto = null; save(); cierraMenu(); drawHome(); scrollTo(0, 0); };
     return k === 'papelera' ? [el('hr'), b] : [b];
   }), el('hr'), pie);
-  $('menu').showModal(); $('menuB').setAttribute('aria-expanded', true);
+  $('menuB').setAttribute('aria-expanded', true);
 };
 $('menu').onclick = e => { if (e.target === $('menu')) cierraMenu(); };
 $('menu').onclose = () => $('menuB').setAttribute('aria-expanded', false);
@@ -393,12 +523,12 @@ function splitScript(raw) {
 }
 /* ---------- Lector de guiones: hook, body, CTA y notas ---------- */
 // Las etiquetas organizan y las notas se muestran aparte: ninguna de las dos llega al texto que se lee.
-const TIPOS = [['Hook', /^(?:hook|gancho)(?:\s+real)?\b/i], ['Body', /^(?:body|cuerpo|desarrollo)\b/i], ['CTA', /^(?:cta|call[ -]to[ -]action|llamad[oa] a la acci[oó]n|cierre(?:\s*\/\s*cta)?)\b/i]];
+const TIPOS = [['Hook', /^(?:hook|gancho)(?:\s+real)?\b/i], ['Body', /^(?:body|cuerpo|desarrollo)\b/i], ['CTA', /^(?:cta|call[ -]to[ -]action|llamad[oa] a la acci[oó]n|cierre(?:\s*\/\s*cta)?)\b/i], ['Con/Sin', /^con\s*\/\s*sin\b/i]];
 const PLURAL = /^(hooks|ganchos|bodies|bodys|ctas|calls to action)\b\s*(?:\(.*\))?\s*(?::.*)?$/i;
 const NOTA = /^(?:notas?|comentarios?|aclaraci[oó]n(?:es)?|indicaci[oó]n(?:es)?|visual(?:es)?|escena|planos?|lugar|locaci[oó]n|ubicaci[oó]n|[aá]ngulo|tipo|sale de|origen|formato|fondo|c[aá]mara|m[uú]sica|audio|alternativa[^:]*|versi[oó]n[^:]*|nombres en meta|vestuario|tono|b-?roll|en pantalla|texto en pantalla)\s*:\s*/i;
 const RODAJE = /\b(lugar|locaci[oó]n|fondo|planos?|escena|escenario|diferentes?|distint[oa]s?|mism[oa]s?|igual|grab\w*|cambi\w*|tomas?|ropa)\b/i;
-const RENGLON_NOTA = /^(?:escena\s*\d+\s*[–—-]|(?:jugador|persona|personaje|actor|actriz|presentador|organizador|cliente)\b[^.?!]{0,30}:$)/i;
-const nombra = s => TIPOS.map(t => t[0]).filter((_, i) => [/\b(hooks?|ganchos?)\b/i, /\b(body|bodies|cuerpo)\b/i, /\b(ctas?|call to action)\b/i][i].test(s));
+const RENGLON_NOTA = /^(?:persona\s+[a-d]\b[^.?!:"“]{0,30}:?$|escena\s*\d+\s*[–—-]|(?:jugador|persona|personaje|actor|actriz|presentador|organizador|cliente)\b[^.?!]{0,30}:$)/i;
+const nombra = s => TIPOS.map(t => t[0]).filter((_, i) => [/\b(hooks?|ganchos?)\b/i, /\b(body|bodies|cuerpo)\b/i, /\b(ctas?|call to action)\b/i, /(?!)/][i].test(s));
 const limpia = s => s.replace(/^[#>\s]+/, '').replace(/^[-•]\s+/, '').replace(/\*\*|__/g, '').replace(/(^|\s)[*_](?=\S)|(\S)[*_](?=[\s.,;:]|$)/g, '$1$2').trim();
 const sinSep = s => s.replace(/^[\s:.–—-]+/, '').replace(/[\s:]+$/, '');
 
@@ -432,6 +562,8 @@ function leerGuion(raw, porLinea) {
   }
   function cierra() { if (!ad) return; vuelca(); if (pend.length) suma(sec || ad, 'nota', pend.join('\n')); pend = []; }
   function seccion(tipo, num, desc, texto) {
+    // Vuelve a empezar la numeración de hooks después de un CTA: es otro ad.
+    if (!porLinea && tipo === 'Hook' && /Hook.*CTA/.test(ad.secs.map(s => s.tipo).join())) abre('');
     cierra(); cuenta[tipo] = (cuenta[tipo] || 0) + 1;
     sec = { id: uid(), tipo, name: tipo + (num ? ' ' + num.toUpperCase() : ''), desc: sinSep(desc || ''), nota: '' };
     ad.secs.push(sec); if (texto) buf.push(texto);
@@ -454,14 +586,15 @@ function leerGuion(raw, porLinea) {
     const md = /^#+\s/.test(l), bold = l.match(/^\*\*(.+?)\*\*\s*(.*)$/), c = limpia(bold && bold[2] ? bold[1] : l), cerrada = bold && bold[2] ? limpia(bold[2]) : null;
     const may = c.match(/^\d+\s*[–—-]\s*(\p{Lu}[^\p{Ll}]{3,40})$/u);
     if (may && !porLinea) { const t = TIPOS.find(t => t[1].test(may[1])); return { grupo: may[1], tipo: t && t[0] }; }
-    const g = c.match(/^(?:\d+[.)]\s*)?[áa]ngulo\b\s*#?(\d+)?\s*(.*)$/i) || c.match(/^(?:guion|guión|anuncio|ad|video)\s*#?(\d+(?:\.\d+)*)(?![\d.]*\d)\s*((?:[:.–—-].*)?)$/i);
-    if (g && words(c) <= 14 && (g[1] || md || bold || /^\s*[:–—-]/.test(g[2]) || !g[2]) && (g[1] || sinSep(g[2]))) return { grupo: sinSep(g[2]) || c };
+    const g = c.match(/^(?:\d+(?:\.\d+)*[.)]?\s*)?[áa]ngulo\b\s*#?(\d+)?\s*(.*)$/i) || c.match(/^(?:guion|guión|anuncio|ad|video)\s*#?(\d+(?:\.\d+)*)(?![\d.]*\d)\s*((?:[:.–—-].*)?)$/i);
+    if (g && words(c) <= 14 && (g[1] || md || bold || /^\s*[:–—-]/.test(g[2]) || !g[2]) && (g[1] || sinSep(g[2]))) return { grupo: sinSep(g[2]) || c, tipo: /^con\s*\/\s*sin\b/i.test(sinSep(g[2])) && 'Con/Sin' };
     const pl = c.match(PLURAL);
     if (pl) return { modo: TIPOS[/^[hg]/i.test(pl[1]) ? 0 : /^b/i.test(pl[1]) ? 1 : 2][0] };
     for (const [tipo, re] of TIPOS) {
       const m = c.match(re); if (!m) continue;
       const r = c.slice(m[0].length), n = r.match(/^\s*(?:n[°ºo.]*\s*)?#?\s*([A-D]?\d+(?:\.\d+)*|[A-Da-d](?=\s*(?:$|[:.–—(-])))(?![\p{L}])/iu);
       const q = n ? r.slice(n[0].length) : r;
+      if (tipo === 'Con/Sin' && !porLinea && words(c) <= 12) return { grupo: c, tipo };
       if (!n && q.trim() && !/^\s*[:–—(-]/.test(q) && !/^\s*\.\s/.test(q)) continue;
       return { tipo, num: n && n[1], q, md, cerrada };
     }
@@ -497,7 +630,7 @@ function leerGuion(raw, porLinea) {
     if (l[0] === '|' && (L[i - 1] || '')[0] !== '|') { col = celdas(l).findIndex(c => VOZ.test(c)); if (col >= 0) return; }
     if (l[0] === '|' && col >= 0) { const x = celdas(l), v = x[col]; x.splice(col, 1); buf.push('', v + ' [' + x.filter(y => y && !/^\d+$/.test(y)).join(' · ').replace(/[[\]]/g, '') + ']'); return; }
     if (l[0] === '|') { vuelca(); return suma(dest, 'nota', l.replace(/^\||\|$/g, '').split('|').map(x => limpia(x)).filter(Boolean).join(' · ')); }
-    if (/^#+\s/.test(l)) { cierra(); sec = null; return suma(ad, 'nota', c); }
+    if (/^#+\s/.test(l) && !RENGLON_NOTA.test(c)) { cierra(); sec = null; return suma(ad, 'nota', c); }
     // Diálogos: el nombre de quien habla queda como nota.
     const voz = c.match(/^((?:persona|jugador|personaje|actor|actriz)\b[^.?!:“"]{0,30}):\s*(.+)$/i);
     if (voz) { buf.push('', `${voz[2]} [${voz[1]}]`); return; }
@@ -525,6 +658,7 @@ function leerGuion(raw, porLinea) {
     if (/\p{L}/u.test(a.title) && !/\p{Ll}/u.test(a.title)) a.title = a.title[0] + a.title.slice(1).toLowerCase();
     if (a.secs.length && words(primera) <= 9 && a.nota.startsWith(primera)) { a.title = [a.title, primera].filter(Boolean).join(' · '); a.nota = a.nota.slice(primera.length).trim(); }
   }
+  r.nombre = words(primera) <= 9 ? primera : '';
   return r;
 }
 // Vuelve a escribir el guion con sus etiquetas y notas, para editarlo entero.
@@ -542,14 +676,62 @@ function escribirGuion(a) {
 const secDe = (a, s) => (a.secs || []).find(k => k.id === s.sec);
 function grow(t) { const y = scrollY; t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; scrollTo(0, y); }
 $('raw').oninput = () => { st.raw = $('raw').value; save(); grow($('raw')); };
+function crear(raw, archivo) {
+  const g = leerGuion(raw);
+  if (!g.length) return toast(raw.trim() ? 'No encontré texto para decir en ese guion' : 'Pegá un guion o cargá un PDF');
+  st.filtro = 'todos'; abierto = null;
+  if (!archivo) st.raw = '';
+  if (g.length === 1) { newAd(g[0]); return show('ad', 'frases'); }
+  const t = { id: uid(), name: archivo || g.nombre || 'Tanda de ' + g.length + ' ads', modo: 'archivo' }, ya = Date.now(), cola = ' · ' + g.nombre;
+  g.forEach((p, i) => { if (g.nombre && p.title.endsWith(cola)) p.title = p.title.slice(0, -cola.length); Object.assign(newAd(p), { tanda: t.id, n: i, ts: ya }); });
+  st.tandas.push(t); st.tanda = t.id; st.parte = ''; save(); show('tanda');
+  toast(`${g.length} ads listos para grabar`);
+}
+// Rearma los renglones de un PDF a partir de la posición de cada texto.
+function lineasPDF(paginas) {
+  const P = paginas.map(items => {
+    const L = [];
+    for (const it of items) {
+      if (!it.str && !it.hasEOL) continue;
+      const x = it.transform[4], y = it.transform[5], h = Math.abs(it.transform[3]) || it.height || 10; let l = L.at(-1);
+      if (!it.str.trim() && (!l || Math.abs(l.y - y) > h * .5)) continue;
+      if (!l || Math.abs(l.y - y) > h * .5) L.push(l = { y, h, x2: x, t: '' });
+      if (l.t && x - l.x2 > h * .15 && !/\s$/.test(l.t) && !/^\s/.test(it.str)) l.t += ' ';
+      // Algunas tipografías guardan los dos puntos y las rayas con un código vacío.
+      l.t += it.str.replace(/\0/g, (_, i, z) => /\s$/.test(z.slice(0, i) || l.t) ? '—' : ':'); l.x2 = x + it.width; l.h = Math.max(l.h, h);
+    }
+    return L.map(l => ({ ...l, t: l.t.replace(/\s+/g, ' ').trim() })).filter(l => l.t);
+  });
+  // Encabezados y pies: lo que se repite en el borde de varias páginas. Queda solo la primera vez.
+  const sinNum = t => t.replace(/(\D)\s+\d+$/, '$1').replace(/\d+/g, '#'), veces = {}, vista = new Set();
+  for (const L of P) for (const k of new Set([...L.slice(0, 2), ...L.slice(-2)].map(l => sinNum(l.t)))) veces[k] = (veces[k] || 0) + 1;
+  const out = [];
+  for (const L of P) L.forEach((l, i) => {
+    const k = sinNum(l.t), borde = i < 2 || i >= L.length - 2;
+    if (borde && P.length > 1 && (/^(p[aá]g\S*\s*)?#(\s*(de|\/)\s*#)?$/i.test(k) || (veces[k] > 1 && veces[k] >= P.length * .5 && !TIPOS.some(t => t[1].test(l.t)) && (vista.has(k) || !vista.add(k))))) return;
+    if (i && L[i - 1].y - l.y > Math.max(l.h, L[i - 1].h) * 1.75) out.push('');
+    out.push(l.t);
+  });
+  return out.join('\n');
+}
+async function leerPDF(f) {
+  const lib = await import('./pdf.js'); lib.GlobalWorkerOptions.workerSrc = 'pdf.worker.js';
+  const doc = await lib.getDocument({ data: await f.arrayBuffer() }).promise, P = [];
+  for (let i = 1; i <= doc.numPages; i++) P.push((await (await doc.getPage(i)).getTextContent()).items);
+  doc.loadingTask?.destroy?.(); return lineasPDF(P);
+}
+$('cargar').onclick = () => $('archivo').click();
+$('archivo').onchange = async () => {
+  const f = $('archivo').files[0]; $('archivo').value = ''; if (!f) return;
+  $('cargar').disabled = true; $('cargarT').textContent = 'Leyendo…';
+  try {
+    const txt = /\.pdf$/i.test(f.name) || f.type === 'application/pdf' ? await leerPDF(f) : await f.text();
+    if (!txt.trim()) toast('Ese PDF no tiene texto: parece un escaneo o una imagen'); else crear(txt, f.name.replace(/\.\w+$/, ''));
+  } catch (e) { toast(e?.name === 'PasswordException' ? 'Ese PDF tiene contraseña' : 'No se pudo leer el archivo'); }
+  $('cargar').disabled = false; $('cargarT').textContent = 'Cargar PDF';
+};
 $('split').onclick = () => {
-  const g = leerGuion($('raw').value);
-  if (!g.length) return toast($('raw').value.trim() ? 'No encontré texto para decir en ese guion' : 'Pegá un guion primero');
-  for (const p of [...g].reverse()) newAd(p);
-  const t = Date.now(); st.ads.slice(0, g.length).forEach((a, i) => a.ts = t - i);
-  st.raw = ''; st.filtro = 'todos'; abierto = null; save();
-  if (g.length === 1) return show('ad', 'frases');
-  show('home'); toast(`Se crearon ${g.length} ads, uno por ángulo`);
+  crear($('raw').value);
 };
 function drawAd() {
   const a = cur(), c = chosen(a), n = a.scenes.length;
@@ -583,11 +765,21 @@ function parte(a, i, edita) {
   }
   return [li];
 }
+// Un renglón por nota: se corrige escribiendo encima o se quita con la cruz.
 function nota(o, k, ph, label) {
-  const t = el('textarea', 'nota'); t.rows = 1; t.value = o[k] || ''; t.placeholder = ph; t.setAttribute('aria-label', label);
-  t.oninput = () => { o[k] = t.value; grow(t); touch(); };
-  t.onblur = () => { if (o[k] != null) { o[k] = o[k].trim(); save(); } };
-  return t;
+  const caja = el('div'), L = (o[k] || '').split('\n'), pone = () => { const v = L.map(x => x.trim()).filter(Boolean).join('\n'); if (v || k === 'nota') o[k] = v; else delete o[k]; touch(); };
+  L.forEach((v, i) => {
+    const f = el('div', 'notaC'), t = el('textarea', 'nota'), x = el('button', 'icon');
+    t.rows = 1; t.value = v; t.placeholder = ph; t.setAttribute('aria-label', label); x.hidden = !v;
+    x.setAttribute('aria-label', 'Quitar nota'); x.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    t.oninput = () => { L[i] = t.value.replace(/\n/g, ' '); if (t.value.includes('\n')) t.value = L[i]; x.hidden = !L[i]; grow(t); pone(); };
+    x.onclick = () => {
+      const antes = o[k]; L.splice(i, 1); pone(); drawFrases();
+      toast('Nota quitada', 'Deshacer', () => { o[k] = antes; touch(); if (!$('ad').hidden) drawAd(); });
+    };
+    f.append(t, x); caja.append(f);
+  });
+  return caja;
 }
 function drawFrases(focus, pos = 0) {
   const a = cur(), L = a.scenes;
@@ -616,7 +808,7 @@ function drawFrases(focus, pos = 0) {
       const m = [...s.text.matchAll(/\[([^\]]+)\]/g)].map(m => m[1].trim()); if (!m.length) return;
       s.text = s.text.replace(/\s*\[[^\]]+\]/g, '').trim(); s.note = [s.note, ...m].filter(Boolean).join(' · '); touch(); drawFrases();
     };
-    caja.append(t); if (s.note != null) caja.append(nota(s, 'note', 'Nota', 'Nota de la frase ' + (i + 1)));
+    caja.append(t); if (s.note) caja.append(nota(s, 'note', 'Nota', 'Nota de la frase ' + (i + 1)));
     x.setAttribute('aria-label', 'Borrar frase ' + (i + 1)); x.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     x.onclick = async () => {
       if (L.length === 1) return toast('El guion necesita al menos una frase');
@@ -690,10 +882,12 @@ async function openCam() {
   if (!window.MediaRecorder) return camError('Este navegador no puede grabar video. Probá con Safari o Chrome actualizado.');
   const [w, h] = st.res === 2160 ? [3840, 2160] : [1920, 1080];
   try {
-    const s = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: st.front ? 'user' : 'environment', width: { ideal: w }, height: { ideal: h }, frameRate: { ideal: st.fps } },
+    const pide = firme => navigator.mediaDevices.getUserMedia({
+      video: { facingMode: st.front ? 'user' : 'environment', width: { ideal: w, ...(firme && w > 1920 && { min: w }) }, height: { ideal: h, ...(firme && w > 1920 && { min: h }) }, frameRate: { ideal: st.fps, ...(firme && st.fps > 30 && { min: 50 }) } },
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true }
     });
+    // Primero exige la calidad elegida; si la cámara no puede, acepta la más cercana.
+    let s; try { s = await pide(true); } catch (e) { if (e.name !== 'OverconstrainedError') throw e; s = await pide(false); }
     if (run !== camRun) return s.getTracks().forEach(t => t.stop());
     stream = s; $('view').srcObject = s; $('view').play().catch(() => {});
     s.getVideoTracks()[0].onended = () => { if (stream === s) { stopRec(); camError('Se cortó la cámara.'); } };
@@ -741,7 +935,9 @@ function drawCam() {
   const A = cur(), s = A.scenes[A.at], n = takesOf(s).length, on = recording();
   const k = secDe(A, s), avisos = [k?.nota, s.note].filter(Boolean).join('\n');
   $('notaT').textContent = avisos; $('notaT').hidden = !avisos;
-  $('where').textContent = `${k ? k.name + ' · ' : 'Frase '}${A.at + 1}/${A.scenes.length}` + (n ? ` · ${n} ${n === 1 ? 'toma' : 'tomas'}` : '');
+  const pc = cola ? cola.findIndex(c => c[0] === A.id && c[1] === s.id) : -1;
+  $('where').textContent = `${k ? k.name + ' · ' : 'Frase '}${pc < 0 ? A.at + 1 : pc + 1}/${pc < 0 ? A.scenes.length : cola.length}` + (n ? ` · ${n} ${n === 1 ? 'toma' : 'tomas'}` : '');
+  if (cola) $('where').prepend(el('small', '', A.title));
   $('lineT').textContent = s.text;
   $('cam').classList.toggle('recording', on); $('cam').classList.toggle('clean', !st.guides);
   $('view').classList.toggle('mirror', st.front);
@@ -750,20 +946,22 @@ function drawCam() {
   $('eye').setAttribute('aria-pressed', st.guides);
   // Muestra lo que la cámara entrega de verdad, no lo que se pidió.
   const c = stream?.getVideoTracks()[0]?.getSettings() || {};
-  $('fps').innerText = Math.round(c.frameRate || st.fps) + '\nFPS';
-  const side = Math.min(c.width || st.res, c.height || st.res);
-  $('res').innerText = (side >= 2160 ? '4K' : side) + '\nRES';
-  $('prev').disabled = on || busy || A.at === 0; $('next').disabled = on || busy;
+  const side = Math.min(c.width || st.res, c.height || st.res), auto = st.front ? st.autoF : st.autoT;
+  $('cal').innerText = (side >= 2160 ? '4K' : side) + '\n' + Math.round(c.frameRate || st.fps) + ' FPS';
+  $('auto').innerText = 'AUTO\n' + (auto ? 'SÍ' : 'NO'); $('auto').setAttribute('aria-pressed', auto);
+  $('flip').setAttribute('aria-label', st.front ? 'Usar la cámara trasera, modo dictado' : 'Usar la cámara frontal');
+  $('guiaT').hidden = st.front || st.dictados > 3;
+  $('prev').disabled = on || busy || !vecina(-1); $('next').disabled = on || busy;
   $('rec').disabled = !on && (busy || !stream || !$('msg').hidden);
   $('rec').setAttribute('aria-label', on ? 'Cortar' : 'Grabar');
   if (!on) { $('rec').textContent = ''; $('rec').style.width = ''; }
   drawTele();
 }
-const MIMES = ['video/mp4;codecs=avc1.640033,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
+const MIMES = ['video/mp4;codecs=avc1.640034,mp4a.40.2', 'video/mp4;codecs=avc1.640033,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
 function startRec() {
-  const mime = MIMES.find(m => MediaRecorder.isTypeSupported(m)) || '', scene = cur().scenes[cur().at], chunks = [];
+  const mime = MIMES.find(m => MediaRecorder.isTypeSupported(m)) || '', A = cur(), scene = A.scenes[A.at], chunks = [], atras = !st.front; let sigue = false;
   const c = stream.getVideoTracks()[0].getSettings();
-  const rate = (Math.min(c.width, c.height) >= 2160 ? 35e6 : 12e6) * (c.frameRate > 40 ? 1.5 : 1);
+  const rate = (Math.min(c.width, c.height) >= 2160 ? 45e6 : 18e6) * (c.frameRate > 40 ? 1.5 : 1);
   try { mr = new MediaRecorder(stream, { ...(mime && { mimeType: mime }), videoBitsPerSecond: rate, audioBitsPerSecond: 192000 }); mr.start(); }
   catch { mr = null; return toast('No se pudo empezar a grabar'); }
   const me = mr;
@@ -775,11 +973,12 @@ function startRec() {
     const blob = new Blob(chunks, { type });
     if (blob.size && dur >= .4) {
       const t = { id: uid(), scene: scene.id, text: scene.text, blob, dur, ts: Date.now() };
-      takes.set(t.id, t); scene.pick = t.id; touch();
+      takes.set(t.id, t); scene.pick = t.id; if (A.hecho === false) delete A.hecho; if (atras) st.dictados++; A.ts = Date.now(); save(); sigue = atras ? st.autoT : st.autoF;
       try { await store('readwrite', o => o.put(t)); }
       catch { toast('Sin espacio para guardar: descargá las tomas antes de cerrar'); }
     } else toast('Toma muy corta, no se guardó');
-    busy = false; if (!$('cam').hidden) drawCam();
+    busy = false; if ($('cam').hidden) return;
+    if (sigue && !document.hidden) avanza(); else drawCam();
   };
   t0 = performance.now(); $('rec').textContent = '0';
   tick = setInterval(() => {
@@ -791,27 +990,49 @@ function startRec() {
   drawCam();
 }
 function stopRec() { if (recording()) { busy = true; mr.stop(); drawCam(); } }
-const move = d => {
-  const A = cur(); if (recording() || busy) return;
-  if (A.at + d >= A.scenes.length) return show('ad', 'tomas');
-  A.at = Math.max(0, A.at + d); save(); drawCam();
-};
+// La frase vecina: dentro del ad, o en la cola cuando se graba una tanda.
+function vecina(d, falta) {
+  const A = cur(), s = A.scenes[A.at];
+  const L = cola ? cola.map(([i, j]) => { const a = st.ads.find(x => x.id === i); return { a, s: a.scenes.find(x => x.id === j) }; }) : A.scenes.map(s => ({ a: A, s }));
+  let i = L.findIndex(o => o.s === s) + d; while (falta && L[i] && pick(L[i].s)) i += d;
+  return L[i];
+}
+function pasa(o) {
+  if (!o) { const c = cola; show(c ? 'tanda' : 'ad', c ? undefined : 'tomas'); if (c) toast('Llegaste al final de la tanda'); return; }
+  const otro = o.a !== cur(); va(o); drawCam(); if (otro) toast('Sigue: ' + o.a.title);
+}
+const avanza = () => pasa(vecina(1, true));
+const move = d => { if (recording() || busy) return; const o = vecina(d); if (o || d > 0) pasa(o); };
 $('rec').onclick = () => recording() ? stopRec() : startRec();
 $('prev').onclick = () => move(-1); $('next').onclick = () => move(1);
-$('back').onclick = () => busy || recording() || show('ad', 'frases'); $('toClips').onclick = () => busy || recording() || show('ad', 'tomas');
+$('back').onclick = () => busy || recording() || (cola ? show('tanda') : show('ad', 'frases')); $('toClips').onclick = () => busy || recording() || show('ad', 'tomas');
 $('retry').onclick = openCam;
 $('flip').onclick = () => { st.front = !st.front; save(); openCam(); };
 $('eye').onclick = () => { st.guides = !st.guides; save(); drawCam(); };
-async function setCam(k, v, ok, m) { st[k] = v; save(); await openCam(); const c = stream?.getVideoTracks()[0].getSettings(); if (c && !ok(c)) toast(m); }
-$('fps').onclick = () => { const v = st.fps === 30 ? 60 : 30; setCam('fps', v, c => v === 30 || c.frameRate > 40, 'Esta cámara no da 60 FPS en el navegador'); };
-$('res').onclick = () => { const v = st.res === 1080 ? 2160 : 1080; setCam('res', v, c => v === 1080 || Math.min(c.width, c.height) >= 2160, 'Esta cámara no da 4K en el navegador'); };
+$('auto').onclick = () => { const k = st.front ? 'autoF' : 'autoT'; st[k] = !st[k]; save(); drawCam(); toast(st[k] ? 'Al cortar, pasa sola a la frase que sigue' : 'Al cortar, se queda en la misma frase'); };
+const CALIDAD = [[1080, 30, 'Liviana'], [1080, 60, 'Movimiento más fluido'], [2160, 30, 'Más detalle'], [2160, 60, 'La máxima']];
+$('cal').onclick = () => {
+  const v = stream?.getVideoTracks()[0], p = v?.getCapabilities?.() || {}, c = v?.getSettings() || {};
+  const no = (r, f) => (r > 1080 && p.width?.max && Math.max(p.width.max, p.height?.max || 0) < 3840) || (f > 30 && p.frameRate?.max && p.frameRate.max < 50);
+  const pie = el('p'); pie.append(el('span', '', 'La cámara está dando'), el('span', '', c.width ? `${Math.min(c.width, c.height)}p · ${Math.round(c.frameRate)} FPS` : '-'));
+  abreMenu('noche abajo', ...CALIDAD.map(([r, f, d]) => {
+    const b = el('button'), t = el('span', '', `${r > 1080 ? '4K' : '1080p'} · ${f} FPS`), x = no(r, f);
+    t.append(el('small', '', x ? 'No disponible acá' : d)); b.append(t, el('b', '', `${Math.round((r > 1080 ? 45 : 18) * (f > 30 ? 1.5 : 1) * 60 / 8 / 10) * 10} MB/min`));
+    b.disabled = x; b.setAttribute('aria-current', st.res === r && st.fps === f);
+    b.onclick = async () => {
+      cierraMenu(); st.res = r; st.fps = f; save(); await openCam(); const n = stream?.getVideoTracks()[0].getSettings();
+      if (n && (Math.min(n.width, n.height) < r || n.frameRate < f - 10)) toast(`La cámara dio ${Math.min(n.width, n.height)}p a ${Math.round(n.frameRate)} FPS, lo máximo que permite acá`);
+    };
+    return b;
+  }), el('hr'), pie);
+};
 addEventListener('resize', () => $('cam').hidden || drawCam());
 document.addEventListener('visibilitychange', () => {
   if ($('cam').hidden) return;
   if (document.hidden) stopRec(); else if (!stream || stream.getVideoTracks()[0].readyState === 'ended') openCam();
 });
 addEventListener('keydown', e => {
-  if ($('cam').hidden || e.repeat) return;
+  if ($('cam').hidden || e.repeat || $('menu').open) return;
   if (e.key === 'ArrowRight') move(1); else if (e.key === 'ArrowLeft') move(-1);
   else if (e.key === ' ') { e.preventDefault(); if (!$('rec').disabled) $('rec').onclick(); }
 });
@@ -905,6 +1126,7 @@ navigator.serviceWorker?.register('sw.js').catch(() => {});
     for (const t of await Promise.race([store('readonly', o => o.getAll()), lento])) takes.set(t.id, t);
     navigator.storage?.persist?.();
     for (const a of st.ads.filter(a => a.del && Date.now() - a.del > 30 * DIA)) await dropAd(a);
+    st.tandas = st.tandas.filter(t => st.ads.some(a => a.tanda === t.id)); save();
   } catch { toast('Este navegador no guarda las tomas: descargalas antes de cerrar'); }
   readLink() ? show('ad', 'frases') : show('home');
   if (ios && !installed && $('ad').hidden) toast('Para instalarla: Compartir → Agregar a inicio');
