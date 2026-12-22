@@ -1,5 +1,5 @@
 // Primero la red (para recibir versiones nuevas); sin internet, la copia guardada.
-const C = 'rec-5', FILES = ['./', 'manifest.webmanifest', 'icono-180.png', 'icono-512.png',
+const C = 'rec-6', FILES = ['./', 'manifest.webmanifest', 'icono-180.png', 'icono-512.png',
   'Satoshi-Regular.woff2', 'Satoshi-Medium.woff2', 'Satoshi-Bold.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== C).map(n => caches.delete(n)))).then(() => self.clients.claim())));
