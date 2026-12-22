@@ -1,5 +1,5 @@
 // Primero la red (para recibir versiones nuevas); sin internet o con mala señal, la copia guardada.
-const C = 'rec-14', FILES = ['./', 'manifest.webmanifest', 'icono-180.png', 'icono-512.png',
+const C = 'rec-15', FILES = ['./', 'manifest.webmanifest', 'icono-180.png', 'icono-512.png',
   'Satoshi-Regular.woff2', 'Satoshi-Medium.woff2', 'Satoshi-Bold.woff2',
   'pdf.js', 'pdf.worker.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
